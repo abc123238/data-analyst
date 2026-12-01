@@ -1,0 +1,130 @@
+# 通用 tool-calling 循环（ReAct 风格）：工具执行与「决策策略」解耦。
+# - 在线：LLMPolicy —— 模型边想边调工具，失败观察回灌，支持 SQL 报错后自纠错重试。
+# - 离线：ScriptedPolicy —— 确定性策略跑同一套循环，保证无 API Key 时也可复现/评测。
+import json
+
+
+def run_react(task: str, tools: dict, policy, max_steps: int = 8, verbose: bool = True) -> dict:
+    """循环：policy 给出动作 → 执行工具 → 观察回灌 → 直到 final 或达到最大步数。"""
+    log = print if verbose else (lambda *a, **k: None)
+    history = []
+    for step in range(1, max_steps + 1):
+        action = policy.next(task, history) or {}
+        name = action.get("action")
+        if name == "final":
+            log(f"    step {step}: final")
+            return {"steps": history, "final": action.get("input", {}),
+                    "stopped": "final", "step_count": step}
+        fn = tools.get(name)
+        if fn is None:
+            obs = {"ok": False, "error": f"未知工具：{name}"}
+        else:
+            try:
+                obs = fn(**(action.get("input") or {}))
+            except TypeError as e:
+                obs = {"ok": False, "error": f"参数错误：{e}"}
+            except Exception as e:
+                obs = {"ok": False, "error": str(e)}
+        log(f"    step {step}: {name} → {_brief(obs)}")
+        history.append({"step": step, "action": action, "observation": obs})
+    return {"steps": history, "final": {}, "stopped": "max_steps", "step_count": max_steps}
+
+
+def _brief(obs) -> str:
+    if not isinstance(obs, dict):
+        return str(obs)[:60]
+    if obs.get("ok"):
+        return f"{obs['row_count']} 行" if "row_count" in obs else "ok"
+    return "错误：" + str(obs.get("error", ""))[:70]
+
+
+def _shrink(obs, max_rows: int = 20):
+    """上下文工程：回灌给模型前截断大结果集，避免撑爆上下文。"""
+    if not isinstance(obs, dict):
+        return obs
+    o = dict(obs)
+    if isinstance(o.get("rows"), list):
+        if len(o["rows"]) > max_rows:
+            o["note"] = f"仅显示前 {max_rows} 行"
+        o["rows"] = o["rows"][:max_rows]
+    return o
+
+
+def extract_json(text: str):
+    """从模型输出里抽出第一个 JSON 对象或数组（容忍前后多余文字）。"""
+    if not text:
+        return None
+    s = text.strip()
+    starts = [i for i in (s.find("{"), s.find("[")) if i >= 0]
+    if not starts:
+        return None
+    i = min(starts)
+    oc, cc = s[i], ("}" if s[i] == "{" else "]")
+    depth = 0
+    for j in range(i, len(s)):
+        if s[j] == oc:
+            depth += 1
+        elif s[j] == cc:
+            depth -= 1
+            if depth == 0:
+                try:
+                    return json.loads(s[i:j + 1])
+                except Exception:
+                    return None
+    return None
+
+
+_SYS = """你是一个数据分析 agent，用「工具调用」一步步完成任务。
+可用工具：
+- run_sql(sql): 只读执行 SQLite 查询，返回 {columns, rows, row_count} 或 {error}
+- run_python(code): 在沙箱执行 Python，返回 {stdout, stderr}
+- list_schema(): 查看表结构
+
+规则：
+1. 只能写只读 SQL（SELECT / WITH 开头），禁止任何写操作。
+2. 工具返回 error 时，分析原因、修正后重试（例如列名写错就改成真实列名）。
+3. 数据足够就停止，输出 final。
+
+每一步只输出一个 JSON 对象，不要多余文字，二选一：
+{"thought":"推理","action":"run_sql","input":{"sql":"..."}}
+{"thought":"推理","action":"final","input":{"answer":"结论"}}
+"""
+
+
+class LLMPolicy:
+    def __init__(self, llm, schema: str = "", guide: str = ""):
+        self.llm, self.schema, self.guide = llm, schema, guide
+
+    def next(self, task: str, history: list) -> dict:
+        msgs = [{"role": "system", "content": _SYS}]
+        ctx = f"任务：{task}"
+        if self.schema:
+            ctx += f"\n\n表结构：\n{self.schema}"
+        if self.guide:
+            ctx += f"\n\n技能指引：\n{self.guide}"
+        msgs.append({"role": "user", "content": ctx})
+        for h in history:
+            msgs.append({"role": "assistant", "content": json.dumps(h["action"], ensure_ascii=False)})
+            msgs.append({"role": "user",
+                         "content": "观察：" + json.dumps(_shrink(h["observation"]), ensure_ascii=False)})
+        msgs.append({"role": "user", "content": "请输出下一步动作的 JSON。"})
+        try:
+            text = self.llm.chat_multi(msgs)
+        except Exception:
+            text = None
+        action = extract_json(text) if text else None
+        if not isinstance(action, dict) or "action" not in action:
+            return {"thought": "无法解析，结束", "action": "final", "input": {"answer": text or ""}}
+        return action
+
+
+class ScriptedPolicy:
+    """离线确定性策略：按技能模板执行一条 SQL 后收尾。"""
+
+    def __init__(self, sql: str):
+        self.sql = sql
+
+    def next(self, task: str, history: list) -> dict:
+        if not history:
+            return {"thought": "按技能模板查询", "action": "run_sql", "input": {"sql": self.sql}}
+        return {"thought": "已拿到数据", "action": "final", "input": {"answer": "ok"}}

@@ -1,0 +1,40 @@
+# 运行时主循环：编排「规划 → 并行探查(子agent) → HITL → 汇总」，每步打 OTel span。
+from telemetry.otel import span, incr, observe
+from hitl.gate import require_approval
+from agents import planner, explorer, reporter
+from skills import loader
+from tools import db
+
+
+def run(question: str, llm=None, auto_approve: bool = False, verbose: bool = True) -> dict:
+    log = print if verbose else (lambda *a, **k: None)
+
+    with span("pipeline", question=question):
+        schema = db.schema_summary()
+
+        with span("planner"):
+            plan = planner.plan(question, schema, llm, verbose=verbose)
+        log(f"规划出 {len(plan)} 个子问题：")
+        for p in plan:
+            log(f"  - [{p['skill']}] {p['sub_question']}")
+
+        findings = []
+        for p in plan:
+            with span("explorer", skill=p["skill"]):
+                sk = loader.load(p["skill"])          # 渐进加载：仅此处读取技能全文
+                if sk:
+                    log(f"  [技能加载] {p['skill']}")
+                f = explorer.investigate(p, schema, sk, llm, verbose=verbose)
+                log(f"  [{p['skill']}] 完成，agent {f['steps']} 步（{f['stopped']}）")
+                findings.append(f)
+
+        # 发布前人工确认（HITL）：危险/对外动作必须过闸
+        require_approval("生成并发布分析报告", detail=f"{len(findings)} 条结论",
+                         auto=auto_approve, verbose=verbose)
+
+        with span("reporter"):
+            result = reporter.compose(question, findings, llm)
+
+        incr("pipeline_runs_total", 1)
+        observe("pipeline_steps", sum(f["steps"] for f in findings))
+    return result

@@ -1,0 +1,118 @@
+# 企业数据分析 Multi-Agent（自动数据分析师 / BI Copilot）
+
+自然语言问一句 → 规划子问题 → 子 agent 并行探查（上下文隔离）→ 沙箱执行取数/绘图 → HITL 确认 → 产出带图表的分析报告。**核心链路零外部依赖（仅 Python 标准库），开箱即跑。**
+
+## 快速开始
+
+```bash
+# 1) 直接跑（会自动用标准库生成本地演示库，不联网下载任何数据）
+python main.py "近两年营收趋势和各品类占比怎么样" --yes
+
+# 2) 跑统一评测（金标准回归 + 自纠错消融 + 报告质量评审）
+python -m eval.run_eval
+
+# 3) 单独看自纠错消融基准（单步 vs 读错重试）
+python -m eval.repair_bench
+
+# 4) 自纠错单例自测（故意发错 SQL → 读错误 → 修正重试 → 成功）
+python -m agents.selftest_repair
+
+# 5) 指标管线自测（模拟 LLM 调用，验证 token/成本/延迟聚合）
+python -m telemetry.selftest
+```
+
+产出在 `reports/`：一份 `.md` 报告 + 若干 `.svg` 图表。
+
+接入真实大模型（可选，OpenAI 协议网关，DeepSeek/Qwen/OpenAI 通用）：设置环境变量后自动切换在线模式，失败自动回退离线 mock：
+
+```powershell
+$env:LLM_BASE_URL="https://api.deepseek.com/v1"
+$env:LLM_API_KEY="sk-..."
+$env:LLM_MODEL="deepseek-chat"
+python main.py "各区域销售额分布" --yes
+```
+
+## 目录分层（对标 strix 的 harness 分层）
+
+```
+main.py              CLI 入口
+config.py            路径与运行时配置
+data/seed.py         标准库生成演示库（零售订单数据，固定种子可复现）
+runtime/loop.py      运行时主循环：规划→探查→HITL→汇总，每步打 OTel span
+agents/
+  react.py           通用 tool-calling 循环 + LLMPolicy/ScriptedPolicy（策略可替换）
+  toolkit.py         工具注册表：run_sql / run_python / list_schema
+  planner.py         规划智能体：LLM 出计划，回退关键词规划
+  explorer.py        探查子 agent：每子问题跑独立工具循环，上下文隔离
+  reporter.py        汇总智能体：聚合摘要 + 沙箱绘图 + 出报告
+  selftest_repair.py 自纠错自测：错误 SQL → 观察回灌 → 修正成功
+skills/              SKILL.md 渐进加载（规划只看索引，用到才读正文）
+  loader.py
+  revenue-trend/SKILL.md
+  category-breakdown/SKILL.md
+tools/
+  db.py              只读 SQL + 风险分级（危险语句拒绝）
+  pyexec.py          沙箱执行 Python
+  mcp_servers.py     把工具暴露为标准 MCP server（可选，pip install mcp）
+sandbox/executor.py  进程级沙箱：临时目录 + 环境变量白名单 + 超时硬杀
+telemetry/
+  otel.py            轨迹(JSONL)+指标(counters/histograms)采集；装了 OTel 且配 OTLP 则实时导出
+  selftest.py        指标管线自测（token/成本/延迟）
+  traces/            span 轨迹 JSONL（含 parent_id 父子链、耗时、状态）
+  metrics.json       指标汇总（token/成本/延迟直方图/工具调用/成功率）
+hitl/gate.py         人在回路闸门：危险/发布动作前人工确认
+llm/client.py        标准库 urllib 实现，兼容 OpenAI 协议网关
+eval/
+  run_eval.py        统一评测：① 金标准回归 ② 自纠错消融 ③ 报告质量评审
+  repair_bench.py    自纠错消融基准：故障注入，单步 vs 读错重试
+  judge.py           LLM-as-judge 报告评分（离线规则兜底）
+  golden.json        金标准问题集
+```
+
+## 2026-Q4 热点能力落点
+
+| 热点能力 | 本项目的落点 |
+|---|---|
+| agent loop | `agents/react.py`：ReAct tool-calling 循环，策略与工具执行解耦；在线 LLM 决策、离线 Scripted 策略跑同一套循环，带最大步数与终止条件 |
+| SQL 自纠错 | 工具报错作为 observation 回灌，模型改写 SQL 重试；`selftest_repair` 可复现「错误→修正→成功」 |
+| subagent 上下文隔离 | `agents/explorer.py`：每个子 agent 跑自己的工具循环，只拿自己的子问题+schema+技能正文，原始大结果不回流主上下文，只返回摘要（`react._shrink` 对回灌观察截断） |
+| SKILL.md 渐进加载 | `skills/loader.py`：规划阶段只读 name/description，实际用到才 `load()` 全文 |
+| MCP 工具层 | `tools/mcp_servers.py`：db / py 两个 FastMCP server（只读 SQL、沙箱执行） |
+| sandbox | `sandbox/executor.py`：临时目录、环境变量白名单（不泄漏 Key）、超时、SQL 只读连接+限行 |
+| eval flywheel | `eval/run_eval.py`：① 金标准回归（结果对齐直连真值）② 自纠错消融（单步 12.5% → 自纠错 87.5%，+75pt，平均 2.0 步修复）③ LLM-as-judge 报告评分（离线规则兜底，5/5） |
+| OTel tracing | `telemetry/otel.py`：pipeline/planner/explorer/reporter/tool/llm 全链路 span（父子链、耗时、状态）落 JSONL；配 `OTEL_EXPORTER_OTLP_ENDPOINT` 即实时发往 Jaeger |
+| Metrics | token / 成本 / 延迟直方图 / 工具调用成功率 → `metrics.json`；`record_llm` 从 API usage 采集 |
+| HITL | `hitl/gate.py` + `runtime/loop.py`：报告发布前过闸，`--yes` 或非交互按安全策略自动放行 |
+
+## 可观测（轨迹 + 指标）
+
+每次运行会产出：
+- `telemetry/traces/spans_*.jsonl`：每个 span 一行，含 `trace_id/span_id/parent_id/duration_ms/status`，可还原调用树。
+- `telemetry/metrics.json`：`llm_tokens_total`、`llm_cost_usd_total`、`llm_latency_ms`（含 p50/p95）、`tool_calls_total`、`pipeline_runs_total`、`span_duration_ms` 等。
+
+想看 Jaeger 可视化（需本机已装 Docker，项目不自动下载）：
+
+```bash
+docker run -d --name jaeger -p 16686:16686 -p 4317:4317 jaegertracing/all-in-one:latest
+```
+
+```powershell
+$env:OTEL_EXPORTER_OTLP_ENDPOINT="http://localhost:4317"
+pip install -r requirements-optional.txt   # opentelemetry exporter
+python main.py "近两年营收趋势" --yes
+# 打开 http://localhost:16686 查看整条 trace
+```
+
+未装 Docker / 未装 opentelemetry 时，照样有 JSONL 轨迹与 metrics.json，不影响可复现性。成本按 `LLM_PRICE_IN_PER_1K` / `LLM_PRICE_OUT_PER_1K` 估算。
+
+## 安全边界
+
+- SQL 工具强制只读连接，`classify()` 拦截 INSERT/UPDATE/DELETE/DROP 等写操作。
+- 沙箱只放行 `PATH/SystemRoot/TEMP/PYTHONIOENCODING`，不把 API Key 等敏感变量带进被执行代码。
+- 若把沙箱升级为生产级，应替换为容器 / gVisor / Firecracker / E2B，并在 MCP server 前置鉴权。
+
+## 简历可写（STAR 压缩版）
+
+> 自研企业级**数据分析 Multi-Agent 系统**：基于 harness 工程范式，实现「规划器 + 上下文隔离的探查子 agent + 汇总器」；探查采用 ReAct tool-calling 循环，工具与决策策略解耦（LLM 在线决策 / 离线确定性策略），并支持 **SQL 执行失败→读取错误→改写重试** 的自纠错；工具层以 MCP Server 暴露只读 SQL 与沙箱代码执行（进程级隔离、环境变量白名单、超时）；引入 HITL 对外发布确认与 OpenTelemetry 全链路追踪；搭建「金标准回归 + 自纠错消融 + LLM-as-judge」评测体系：金标准 **4/4**，故障注入下自纠错使任务成功率由单步 **12.5%** 提升至 **87.5%（+75pt，平均 2.0 步修复）**，报告质量 **5/5**。自建全链路 span 轨迹（JSONL，可 OTLP→Jaeger）与 token/成本/延迟（p50/p95）/工具成功率指标采集。
+
+**可量化的点（已在 `python -m eval.run_eval` 实测）：** 金标准 **4/4**；自纠错消融 **单步 12.5% → 87.5%（+75pt，平均 2.0 步修复）**；报告质量评审 **5/5**。

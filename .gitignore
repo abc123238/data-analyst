@@ -1,0 +1,10 @@
+# 生成物与敏感信息，不纳入版本控制
+__pycache__/
+*.pyc
+.env
+
+# 运行时生成的报告、数据库、轨迹、指标
+/reports/
+/data/analytics.db
+/telemetry/traces/
+/telemetry/metrics.json

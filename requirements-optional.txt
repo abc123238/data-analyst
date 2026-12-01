@@ -1,0 +1,9 @@
+# 核心链路零依赖（仅 Python 标准库即可跑通）。
+# 以下为可选增强，按需安装：
+
+# 把工具暴露为标准 MCP server
+mcp>=1.0
+
+# 真正的 OpenTelemetry 全链路追踪（不装则自动降级为空实现）
+opentelemetry-sdk>=1.20
+opentelemetry-exporter-otlp>=1.20
