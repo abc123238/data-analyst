@@ -21,7 +21,7 @@ def main() -> int:
            and "data-analyst web ui" in html)
     print(f"[{'PASS' if ok1 else 'FAIL'}] GET / → {r.status_code} 页面标记={('data-analyst web ui' in html)}")
 
-    need = ["/analyze/async", "/jobs/", "/events", "/reports/", "/jobs?limit="]
+    need = ["/analyze/async", "/jobs/", "/events", "/reports/", "/jobs?limit=", "/datasets"]
     missing = [x for x in need if x not in html]
     ok2 = not missing
     print(f"[{'PASS' if ok2 else 'FAIL'}] 页面引用关键端点 → 缺={missing}")

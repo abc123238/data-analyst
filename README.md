@@ -88,6 +88,8 @@ api/
   selftest_api.py    HTTP 同步链路自测
   selftest_jobs.py   异步任务全链路自测（提交→轮询→SSE→历史）
   selftest_web.py    Web 页面托管 + 报告/图表可访问自测
+  datasets.py        CSV 数据接入：类型推断→建表，列名安全引用，保护内置核心表
+  selftest_datasets.py 数据接入自测（类型推断/列表/保护表/注入拦截）
 workers/
   runner.py          独立任务消费进程：原子领取 queued 任务执行，启动/周期回收卡死任务（多进程横向扩展）
   selftest_queue.py  队列模式自测：原子领取 / 崩溃回收 / worker 端到端 / queue 模式
@@ -115,6 +117,7 @@ requirements-api.txt / requirements-optional.txt  可选依赖（FastAPI / MCP�
 | HITL | `hitl/gate.py` + `runtime/loop.py`：报告发布前过闸，`--yes` 或非交互按安全策略自动放行 |
 | 异步任务/流式 | `api/jobs.py`：提交即返 job_id，进度事件落 SQLite(WAL)；`/jobs/{id}/events` 用 SSE 回放+跟随，`/jobs` 持久化运行历史；`TASK_MODE=queue` 时 SQLite 即队列，`workers/runner.py` 原子领取执行，可多进程横向扩展 + 心跳超时回收卡死任务 |
 | 可视化前端 | `web/index.html`：原生 JS + `EventSource`(SSE) 实时进度，指标卡 + SVG 图表 + 极简 markdown 渲染，走 `/analyze/async → /jobs/{id}/events → /jobs/{id}` 完整异步链路；零构建、随服务托管于 `/` |
+| 数据接入 | `api/datasets.py`：CSV 上传→类型推断(INTEGER/REAL/TEXT)→建表；表名白名单 + 列名双引号转义防注入 + 保护内置核心表；分析链按 live schema 自动可见 |
 
 ## 可观测（轨迹 + 指标）
 
@@ -193,6 +196,23 @@ docker compose up            # api 在 :8000，附可选 jaeger
 
 `Dockerfile` 非 root 用户运行 + `HEALTHCHECK` 探活；`.github/workflows/ci.yml` 跑全部自测 + 评测回归 + 镜像构建。
 
+## 数据接入（上传自己的 CSV）
+
+不局限于演示库——可把任意 CSV 建成表，分析链下一次运行即按 live schema 自动看到新表。
+
+- `POST /datasets` `{"table": "销售明细", "csv": "地区,金额,数量\n华东,100.5,3\n..."}` → 类型推断后建表，返回行数与列类型
+- `GET /datasets` → 列出所有表（含内置演示表，标注 `protected`）+ 行数 + 列
+- 安全：表名严格白名单（`[A-Za-z_]\w*`）；列名用双引号标识符引用（保留中文、转义内部引号防注入）；内置表 `customers/products/orders/order_items` 禁止覆盖；单文件 ≤5MB
+- Web 前端顶部「数据接入」面板可直接选 CSV 上传、看已建表
+
+```powershell
+curl -X POST http://localhost:8000/datasets -H "Content-Type: application/json" `
+  -d '{"table":"sales","csv":"地区,金额\n华东,100.5\n华南,200\n"}'
+python -m api.selftest_datasets
+```
+
+> 说明：离线 mock 的模板规划只识别内置业务维度；对任意新表的自然语言提问，需配真实 LLM（在线模式）后由模型依据 schema 自由生成 SQL。上传后表结构、`list_schema`/`run_sql` 工具在离线也可见可查。
+
 ## Web 前端（可视化 demo）
 
 `web/index.html` 单文件，原生 JS + CSS，**零构建**，由 FastAPI 托管在 `/`：
@@ -209,6 +229,6 @@ python -m api.selftest_web           # 页面托管 + 报告/图表可访问自�
 
 ## 简历可写（STAR 压缩版）
 
-> 自研企业级**数据分析 Multi-Agent 系统**：基于 harness 工程范式，实现「规划器 + 上下文隔离的探查子 agent + 汇总器」；探查采用 ReAct tool-calling 循环，工具与决策策略解耦（LLM 在线决策 / 离线确定性策略），并支持 **SQL 执行失败→读取错误→改写重试** 的自纠错；工具层以 MCP Server 暴露只读 SQL 与沙箱代码执行（可插拔后端：进程/容器/远程自动降级，环境变量白名单 + 超时）；引入 HITL 对外发布确认与 OpenTelemetry 全链路追踪；搭建「金标准回归 + 自纠错消融 + LLM-as-judge」评测体系：金标准 **4/4**，故障注入下自纠错使任务成功率由单步 **12.5%** 提升至 **87.5%（+75pt，平均 2.0 步修复）**，报告质量 **5/5**。自建全链路 span 轨迹（JSONL，可 OTLP→Jaeger）与 token/成本/延迟（p50/p95）/工具成功率指标采集；并实现 LLM 超时重试、失败自动降级模板、单子问题故障隔离的全链路容错；完成**生产化封装**：FastAPI 服务层（`/analyze /health /reports`，可选 Bearer 鉴权、防路径穿越）、**异步任务系统**（提交即返 job_id → SQLite(WAL) 持久化运行历史 → SSE 流式进度，token/成本按任务差分计量；`TASK_MODE=queue` 时以 SQLite 为队列、原子领取 + 独立 worker 进程横向扩展 + 心跳超时回收卡死任务，实现崩溃恢复）、Dockerfile 非 root + HEALTHCHECK、docker-compose 一键起、GitHub Actions CI（自测 + 评测 + 镜像构建）；并交付**零构建可视化前端**（原生 JS + SSE 实时进度 + 指标卡 + 图表 + 报告渲染，随服务托管于 `/`）。
+> 自研企业级**数据分析 Multi-Agent 系统**：基于 harness 工程范式，实现「规划器 + 上下文隔离的探查子 agent + 汇总器」；探查采用 ReAct tool-calling 循环，工具与决策策略解耦（LLM 在线决策 / 离线确定性策略），并支持 **SQL 执行失败→读取错误→改写重试** 的自纠错；工具层以 MCP Server 暴露只读 SQL 与沙箱代码执行（可插拔后端：进程/容器/远程自动降级，环境变量白名单 + 超时）；引入 HITL 对外发布确认与 OpenTelemetry 全链路追踪；搭建「金标准回归 + 自纠错消融 + LLM-as-judge」评测体系：金标准 **4/4**，故障注入下自纠错使任务成功率由单步 **12.5%** 提升至 **87.5%（+75pt，平均 2.0 步修复）**，报告质量 **5/5**。自建全链路 span 轨迹（JSONL，可 OTLP→Jaeger）与 token/成本/延迟（p50/p95）/工具成功率指标采集；并实现 LLM 超时重试、失败自动降级模板、单子问题故障隔离的全链路容错；完成**生产化封装**：FastAPI 服务层（`/analyze /health /reports`，可选 Bearer 鉴权、防路径穿越）、**异步任务系统**（提交即返 job_id → SQLite(WAL) 持久化运行历史 → SSE 流式进度，token/成本按任务差分计量；`TASK_MODE=queue` 时以 SQLite 为队列、原子领取 + 独立 worker 进程横向扩展 + 心跳超时回收卡死任务，实现崩溃恢复）、Dockerfile 非 root + HEALTHCHECK、docker-compose 一键起、GitHub Actions CI（自测 + 评测 + 镜像构建）；支持 **CSV 自助数据接入**（类型推断建表 + 标识符转义防注入 + 内置表保护）；并交付**零构建可视化前端**（原生 JS + SSE 实时进度 + 指标卡 + 图表 + 报告渲染，随服务托管于 `/`）。
 
 **可量化的点（已在 `python -m eval.run_eval` 实测）：** 金标准 **4/4**；自纠错消融 **单步 12.5% → 87.5%（+75pt，平均 2.0 步修复）**；报告质量评审 **5/5**。

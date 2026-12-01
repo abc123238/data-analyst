@@ -68,6 +68,19 @@
   </div>
 
   <section>
+    <h2>数据接入（CSV）</h2>
+    <div class="panel">
+      <div class="row">
+        <input id="dsName" class="key" type="text" placeholder="表名，如 销售明细">
+        <input id="dsFile" type="file" accept=".csv,text/csv">
+        <button id="dsGo">上传建表</button>
+      </div>
+      <div id="dsMsg" class="muted" style="margin-top:10px">首行为表头，UTF-8 编码，≤5MB。</div>
+      <div id="dsList" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section>
     <h2>实时进度</h2>
     <div class="panel"><div id="log" class="muted">等待提问…</div></div>
   </section>
@@ -248,9 +261,51 @@ async function loadHistory() {
   } catch (_) {}
 }
 
+async function uploadCsv() {
+  const f = $("dsFile").files[0];
+  const table = $("dsName").value.trim();
+  if (!f) { $("dsMsg").textContent = "请选择 CSV 文件"; return; }
+  if (!table) { $("dsMsg").textContent = "请填表名"; return; }
+  $("dsMsg").textContent = "上传中…";
+  try {
+    const text = await f.text();
+    const r = await fetch("/datasets", {
+      method: "POST",
+      headers: Object.assign({ "Content-Type": "application/json" }, authHeaders()),
+      body: JSON.stringify({ table: table, csv: text })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || ("HTTP " + r.status));
+    $("dsMsg").textContent = "已建表 " + d.table + "：" + d.rows + " 行，" + d.columns.length + " 列";
+    loadDatasets();
+  } catch (e) {
+    $("dsMsg").textContent = "失败：" + e.message;
+  }
+}
+
+async function loadDatasets() {
+  try {
+    const r = await fetch("/datasets", { headers: authHeaders() });
+    if (!r.ok) return;
+    const { datasets: ds } = await r.json();
+    const box = $("dsList");
+    if (!ds || ds.length === 0) { box.innerHTML = '<span class="muted">暂无表</span>'; return; }
+    box.innerHTML = "";
+    ds.forEach((t) => {
+      const row = document.createElement("div"); row.className = "hist-item";
+      const n = document.createElement("span"); n.className = "q";
+      n.textContent = t.table + (t.protected ? "（内置）" : "");
+      const b = document.createElement("span"); b.className = "badge"; b.textContent = t.rows + " 行";
+      row.append(n, b); box.append(row);
+    });
+  } catch (_) {}
+}
+
 $("go").onclick = run;
+$("dsGo").onclick = uploadCsv;
 $("q").addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
 loadHistory();
+loadDatasets();
 </script>
 </body>
 </html>

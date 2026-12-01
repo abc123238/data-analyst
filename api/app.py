@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse, StreamingResponse, HTMLResponse
 from pydantic import BaseModel
 
 import config
-from api import service, jobs
+from api import service, jobs, datasets
 from sandbox.executor import backend_info
 
 app = FastAPI(title="企业数据分析 Multi-Agent", version="1.0.0")
@@ -15,6 +15,11 @@ app = FastAPI(title="企业数据分析 Multi-Agent", version="1.0.0")
 class AnalyzeReq(BaseModel):
     question: str
     auto_approve: bool = True
+
+
+class DatasetReq(BaseModel):
+    table: str
+    csv: str
 
 
 def _auth(authorization: str | None, token: str | None = None):
@@ -97,6 +102,24 @@ def job_events(job_id: str, authorization: str | None = Header(default=None),
 
     return StreamingResponse(gen(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache"})
+
+
+# ---------------- 数据接入：上传 CSV 建表，分析链按 live schema 自动可见 ----------------
+
+@app.post("/datasets", status_code=201)
+def upload_dataset(req: DatasetReq, authorization: str | None = Header(default=None)):
+    _auth(authorization)
+    try:
+        return datasets.ingest_csv(req.table, req.csv)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.get("/datasets")
+def get_datasets(authorization: str | None = Header(default=None)):
+    _auth(authorization)
+    items = datasets.list_datasets()
+    return {"count": len(items), "datasets": items}
 
 
 @app.get("/reports/{name}")
