@@ -1,0 +1,34 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装 API 依赖
+        run: pip install -r requirements-api.txt
+
+      - name: 自测 + 评测回归
+        run: |
+          python -m agents.selftest_fault
+          python -m agents.selftest_repair
+          python -m telemetry.selftest
+          python -m sandbox.selftest_backend
+          python -m api.selftest_api
+          python -m eval.run_eval
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 构建镜像
+        run: docker build -t data-analyst-agent:ci .

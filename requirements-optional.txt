@@ -7,3 +7,6 @@ mcp>=1.0
 # 真正的 OpenTelemetry 全链路追踪（不装则自动降级为空实现）
 opentelemetry-sdk>=1.20
 opentelemetry-exporter-otlp>=1.20
+
+# 远程沙箱后端（真隔离，需 E2B_API_KEY；不装则 docker/process 兜底）
+e2b-code-interpreter>=1.0

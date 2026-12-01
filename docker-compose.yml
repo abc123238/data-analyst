@@ -1,0 +1,16 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      SANDBOX_BACKEND: process        # 真隔离可改 e2b 并配置 E2B_API_KEY
+      # OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+    restart: unless-stopped
+
+  # 可选：Jaeger 查看全链路 trace（会拉取镜像）
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    ports:
+      - "16686:16686"   # UI
+      - "4317:4317"     # OTLP gRPC

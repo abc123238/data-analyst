@@ -1,0 +1,3 @@
+# API 服务层依赖（核心分析链路本身零依赖，仅跑 HTTP 服务需要这些）
+fastapi>=0.110
+uvicorn[standard]>=0.29

@@ -1,0 +1,13 @@
+.git
+.github
+__pycache__
+*.pyc
+.env
+.venv
+reports/
+data/analytics.db
+telemetry/traces/
+telemetry/metrics.json
+README.md
+Dockerfile
+docker-compose.yml

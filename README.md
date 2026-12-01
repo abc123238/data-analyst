@@ -26,6 +26,13 @@ python -m telemetry.selftest
 
 产出在 `reports/`：一份 `.md` 报告 + 若干 `.svg` 图表。
 
+启动 HTTP 服务（需 `pip install -r requirements-api.txt`；本机已装 FastAPI 可直接跑）：
+
+```powershell
+uvicorn api.app:app --host 0.0.0.0 --port 8000
+python -m api.selftest_api      # 或用 TestClient 直接自测整条 HTTP 链路
+```
+
 接入真实大模型（可选，OpenAI 协议网关，DeepSeek/Qwen/OpenAI 通用）：设置环境变量后自动切换在线模式，失败自动回退离线 mock：
 
 ```powershell
@@ -58,7 +65,9 @@ tools/
   db.py              只读 SQL + 风险分级（危险语句拒绝）
   pyexec.py          沙箱执行 Python
   mcp_servers.py     把工具暴露为标准 MCP server（可选，pip install mcp）
-sandbox/executor.py  进程级沙箱：临时目录 + 环境变量白名单 + 超时硬杀
+sandbox/
+  executor.py        可插拔沙箱：process(零依赖) / docker(容器真隔离) / e2b(远程)，不可用自动降级 process
+  selftest_backend.py 沙箱后端自测：process 执行 + 后端选择/自动降级
 telemetry/
   otel.py            轨迹(JSONL)+指标(counters/histograms)采集；装了 OTel 且配 OTLP 则实时导出
   selftest.py        指标管线自测（token/成本/延迟）
@@ -71,6 +80,14 @@ eval/
   repair_bench.py    自纠错消融基准：故障注入，单步 vs 读错重试
   judge.py           LLM-as-judge 报告评分（离线规则兜底）
   golden.json        金标准问题集
+api/
+  app.py             FastAPI 服务：/health /analyze /reports/{name}（可选 Bearer 鉴权，防路径穿越）
+  service.py         纯逻辑封装（无 FastAPI 依赖），TestClient 可直测
+  selftest_api.py    HTTP 全链路自测
+Dockerfile           生产镜像（非 root 用户 + HEALTHCHECK，uvicorn 启动）
+docker-compose.yml   api + 可选 jaeger 一键起
+requirements-api.txt / requirements-optional.txt  可选依赖（FastAPI / MCP、OTel、E2B）
+.github/workflows/ci.yml   CI：自测 + 评测回归 + 镜像构建
 ```
 
 ## 2026-Q4 热点能力落点
@@ -83,7 +100,7 @@ eval/
 | subagent 上下文隔离 | `agents/explorer.py`：每个子 agent 跑自己的工具循环，只拿自己的子问题+schema+技能正文，原始大结果不回流主上下文，只返回摘要（`react._shrink` 对回灌观察截断） |
 | SKILL.md 渐进加载 | `skills/loader.py`：规划阶段只读 name/description，实际用到才 `load()` 全文 |
 | MCP 工具层 | `tools/mcp_servers.py`：db / py 两个 FastMCP server（只读 SQL、沙箱执行） |
-| sandbox | `sandbox/executor.py`：临时目录、环境变量白名单（不泄漏 Key）、超时、SQL 只读连接+限行 |
+| sandbox | `sandbox/executor.py`：可插拔后端 process/docker/e2b；docker 容器 `--network=none --memory --cpus --read-only` 真隔离，不可用自动降级 process；环境变量白名单（不泄漏 Key）、超时、SQL 只读连接+限行 |
 | eval flywheel | `eval/run_eval.py`：① 金标准回归（结果对齐直连真值）② 自纠错消融（单步 12.5% → 自纠错 87.5%，+75pt，平均 2.0 步修复）③ LLM-as-judge 报告评分（离线规则兜底，5/5） |
 | OTel tracing | `telemetry/otel.py`：pipeline/planner/explorer/reporter/tool/llm 全链路 span（父子链、耗时、状态）落 JSONL；配 `OTEL_EXPORTER_OTLP_ENDPOINT` 即实时发往 Jaeger |
 | Metrics | token / 成本 / 延迟直方图 / 工具调用成功率 → `metrics.json`；`record_llm` 从 API usage 采集 |
@@ -116,8 +133,34 @@ python main.py "近两年营收趋势" --yes
 - 沙箱只放行 `PATH/SystemRoot/TEMP/PYTHONIOENCODING`，不把 API Key 等敏感变量带进被执行代码。
 - 若把沙箱升级为生产级，应替换为容器 / gVisor / Firecracker / E2B，并在 MCP server 前置鉴权。
 
+## 生产化（服务化 + 容器 + CI）
+
+**沙箱可插拔**（`SANDBOX_BACKEND` 切换，不可用自动降级 `process`）：
+
+| 后端 | 隔离级别 | 依赖 |
+|---|---|---|
+| `process`（默认） | 进程级：临时目录 + 环境变量白名单 + 超时硬杀 | 无 |
+| `docker` | 容器级：`--network=none --memory 256m --cpus 1 --read-only --tmpfs` | 本机 Docker |
+| `e2b` | 远程 VM 级 | `E2B_API_KEY` + e2b SDK |
+
+**HTTP 服务**（`api/app.py`）：
+
+- `GET /health` → 状态 + 当前沙箱后端信息
+- `POST /analyze` `{"question": "...", "auto_approve": true}` → 报告 + 图表 + 指标；设 `API_KEY` 后需 `Authorization: Bearer <key>`
+- `GET /reports/{name}` → 取报告/图表（做了路径穿越校验）
+- 纯逻辑在 `api/service.py`，不依赖 FastAPI，`api/selftest_api.py` 用 TestClient 跑整条链路
+
+**容器与 CI**：
+
+```bash
+docker build -t data-analyst-agent .
+docker compose up            # api 在 :8000，附可选 jaeger
+```
+
+`Dockerfile` 非 root 用户运行 + `HEALTHCHECK` 探活；`.github/workflows/ci.yml` 跑全部自测 + 评测回归 + 镜像构建。
+
 ## 简历可写（STAR 压缩版）
 
-> 自研企业级**数据分析 Multi-Agent 系统**：基于 harness 工程范式，实现「规划器 + 上下文隔离的探查子 agent + 汇总器」；探查采用 ReAct tool-calling 循环，工具与决策策略解耦（LLM 在线决策 / 离线确定性策略），并支持 **SQL 执行失败→读取错误→改写重试** 的自纠错；工具层以 MCP Server 暴露只读 SQL 与沙箱代码执行（进程级隔离、环境变量白名单、超时）；引入 HITL 对外发布确认与 OpenTelemetry 全链路追踪；搭建「金标准回归 + 自纠错消融 + LLM-as-judge」评测体系：金标准 **4/4**，故障注入下自纠错使任务成功率由单步 **12.5%** 提升至 **87.5%（+75pt，平均 2.0 步修复）**，报告质量 **5/5**。自建全链路 span 轨迹（JSONL，可 OTLP→Jaeger）与 token/成本/延迟（p50/p95）/工具成功率指标采集；并实现 LLM 超时重试、失败自动降级模板、单子问题故障隔离的全链路容错。
+> 自研企业级**数据分析 Multi-Agent 系统**：基于 harness 工程范式，实现「规划器 + 上下文隔离的探查子 agent + 汇总器」；探查采用 ReAct tool-calling 循环，工具与决策策略解耦（LLM 在线决策 / 离线确定性策略），并支持 **SQL 执行失败→读取错误→改写重试** 的自纠错；工具层以 MCP Server 暴露只读 SQL 与沙箱代码执行（可插拔后端：进程/容器/远程自动降级，环境变量白名单 + 超时）；引入 HITL 对外发布确认与 OpenTelemetry 全链路追踪；搭建「金标准回归 + 自纠错消融 + LLM-as-judge」评测体系：金标准 **4/4**，故障注入下自纠错使任务成功率由单步 **12.5%** 提升至 **87.5%（+75pt，平均 2.0 步修复）**，报告质量 **5/5**。自建全链路 span 轨迹（JSONL，可 OTLP→Jaeger）与 token/成本/延迟（p50/p95）/工具成功率指标采集；并实现 LLM 超时重试、失败自动降级模板、单子问题故障隔离的全链路容错；完成**生产化封装**：FastAPI 服务层（`/analyze /health /reports`，可选 Bearer 鉴权、防路径穿越）、Dockerfile 非 root + HEALTHCHECK、docker-compose 一键起、GitHub Actions CI（自测 + 评测 + 镜像构建）。
 
 **可量化的点（已在 `python -m eval.run_eval` 实测）：** 金标准 **4/4**；自纠错消融 **单步 12.5% → 87.5%（+75pt，平均 2.0 步修复）**；报告质量评审 **5/5**。
