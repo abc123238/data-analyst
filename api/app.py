@@ -1,12 +1,12 @@
 # FastAPI 服务层：把分析流水线暴露为 HTTP 接口。
 # 启动：uvicorn api.app:app --host 0.0.0.0 --port 8000
-import os, pathlib
+import os, json, time, pathlib
 from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
 import config
-from api import service
+from api import service, jobs
 from sandbox.executor import backend_info
 
 app = FastAPI(title="企业数据分析 Multi-Agent", version="1.0.0")
@@ -38,6 +38,58 @@ def analyze(req: AnalyzeReq, authorization: str | None = Header(default=None)):
     if not req.question.strip():
         raise HTTPException(status_code=400, detail="question 不能为空")
     return service.analyze(req.question, req.auto_approve)
+
+
+# ---------------- 异步任务：提交即返回，进度可轮询/SSE 订阅 ----------------
+
+@app.post("/analyze/async", status_code=202)
+def analyze_async(req: AnalyzeReq, authorization: str | None = Header(default=None)):
+    _auth(authorization)
+    if not req.question.strip():
+        raise HTTPException(status_code=400, detail="question 不能为空")
+    return jobs.submit(req.question, req.auto_approve)
+
+
+@app.get("/jobs")
+def list_jobs(limit: int = 20, authorization: str | None = Header(default=None)):
+    _auth(authorization)
+    items = jobs.JobStore().list(limit)
+    return {"count": len(items), "jobs": items}
+
+
+@app.get("/jobs/{job_id}")
+def get_job(job_id: str, authorization: str | None = Header(default=None)):
+    _auth(authorization)
+    job = jobs.JobStore().get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    return job
+
+
+@app.get("/jobs/{job_id}/events")
+def job_events(job_id: str, authorization: str | None = Header(default=None)):
+    """SSE 流式进度：先回放已产生事件，再跟随后续事件直到任务终态。"""
+    _auth(authorization)
+    store = jobs.JobStore()
+    if not store.exists(job_id):
+        raise HTTPException(status_code=404, detail="任务不存在")
+
+    def gen():
+        cursor, deadline = 0, time.time() + 300
+        while time.time() < deadline:
+            evs = store.events_since(job_id, cursor)
+            for e in evs:
+                cursor = e["seq"]
+                yield f"event: {e['type']}\ndata: {json.dumps(e, ensure_ascii=False)}\n\n"
+            job = store.get(job_id)
+            if job["status"] in jobs.TERMINAL and not evs:
+                yield f"event: end\ndata: {json.dumps({'status': job['status']}, ensure_ascii=False)}\n\n"
+                return
+            time.sleep(0.2)
+        yield 'event: end\ndata: {"status": "timeout"}\n\n'
+
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/reports/{name}")

@@ -16,13 +16,20 @@ def _bootstrap():
         _boot[0] = True
 
 
-def analyze(question: str, auto_approve: bool = True) -> dict:
+def _counters_snapshot() -> dict:
+    """对进程内累计计数器拍快照，用于差分出单次任务的 token/成本，避免多次调用串数。"""
+    return {c["name"]: c["value"] for c in otel.dump_metrics()["counters"]}
+
+
+def analyze(question: str, auto_approve: bool = True, on_event=None) -> dict:
     _bootstrap()
     llm = LLM()
-    result = loop.run(question, llm=llm, auto_approve=auto_approve, verbose=False)
-    m = otel.dump_metrics()
-    tokens = sum(c["value"] for c in m["counters"] if c["name"] == "llm_tokens_total")
-    cost = sum(c["value"] for c in m["counters"] if c["name"] == "llm_cost_usd_total")
+    before = _counters_snapshot()
+    result = loop.run(question, llm=llm, auto_approve=auto_approve, verbose=False,
+                      on_event=on_event)
+    after = _counters_snapshot()
+    tokens = int(after.get("llm_tokens_total", 0) - before.get("llm_tokens_total", 0))
+    cost = after.get("llm_cost_usd_total", 0) - before.get("llm_cost_usd_total", 0)
     return {
         "question": question,
         "mode": "online" if llm.online else "offline",
@@ -31,6 +38,6 @@ def analyze(question: str, auto_approve: bool = True) -> dict:
         "report_path": result["report_path"],
         "markdown": result["markdown"],
         "spans": otel.span_count(),
-        "llm_tokens": int(tokens),
+        "llm_tokens": tokens,
         "llm_cost_usd": round(cost, 6),
     }

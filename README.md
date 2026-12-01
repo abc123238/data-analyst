@@ -81,9 +81,11 @@ eval/
   judge.py           LLM-as-judge 报告评分（离线规则兜底）
   golden.json        金标准问题集
 api/
-  app.py             FastAPI 服务：/health /analyze /reports/{name}（可选 Bearer 鉴权，防路径穿越）
+  app.py             FastAPI 服务：/health /analyze /analyze/async /jobs /reports（可选 Bearer 鉴权，防路径穿越）
   service.py         纯逻辑封装（无 FastAPI 依赖），TestClient 可直测
-  selftest_api.py    HTTP 全链路自测
+  jobs.py            异步任务：SQLite(WAL) 存 jobs+job_events，线程池后台执行，事件先落库再置终态
+  selftest_api.py    HTTP 同步链路自测
+  selftest_jobs.py   异步任务全链路自测（提交→轮询→SSE→历史）
 Dockerfile           生产镜像（非 root 用户 + HEALTHCHECK，uvicorn 启动）
 docker-compose.yml   api + 可选 jaeger 一键起
 requirements-api.txt / requirements-optional.txt  可选依赖（FastAPI / MCP、OTel、E2B）
@@ -105,6 +107,7 @@ requirements-api.txt / requirements-optional.txt  可选依赖（FastAPI / MCP�
 | OTel tracing | `telemetry/otel.py`：pipeline/planner/explorer/reporter/tool/llm 全链路 span（父子链、耗时、状态）落 JSONL；配 `OTEL_EXPORTER_OTLP_ENDPOINT` 即实时发往 Jaeger |
 | Metrics | token / 成本 / 延迟直方图 / 工具调用成功率 → `metrics.json`；`record_llm` 从 API usage 采集 |
 | HITL | `hitl/gate.py` + `runtime/loop.py`：报告发布前过闸，`--yes` 或非交互按安全策略自动放行 |
+| 异步任务/流式 | `api/jobs.py`：提交即返 job_id，线程池后台跑流水线，进度事件落 SQLite(WAL)；`/jobs/{id}/events` 用 SSE 回放+跟随，`/jobs` 持久化运行历史 |
 
 ## 可观测（轨迹 + 指标）
 
@@ -146,9 +149,17 @@ python main.py "近两年营收趋势" --yes
 **HTTP 服务**（`api/app.py`）：
 
 - `GET /health` → 状态 + 当前沙箱后端信息
-- `POST /analyze` `{"question": "...", "auto_approve": true}` → 报告 + 图表 + 指标；设 `API_KEY` 后需 `Authorization: Bearer <key>`
+- `POST /analyze` `{"question": "...", "auto_approve": true}` → 同步返回报告 + 图表 + 指标；设 `API_KEY` 后需 `Authorization: Bearer <key>`
 - `GET /reports/{name}` → 取报告/图表（做了路径穿越校验）
 - 纯逻辑在 `api/service.py`，不依赖 FastAPI，`api/selftest_api.py` 用 TestClient 跑整条链路
+
+**异步任务 + 流式进度 + 运行历史**（`api/jobs.py`）——同步阻塞接口的生产化替代：
+
+- `POST /analyze/async` → **202** + `{job_id, status:"queued"}`，不阻塞请求
+- `GET /jobs/{id}` → 任务状态（queued/running/succeeded/failed）+ 结果摘要 + 事件数
+- `GET /jobs/{id}/events` → **SSE**（`text/event-stream`）流式进度：先回放已产生事件，再跟随到终态（planned / subagent_start/done / hitl / report / done）
+- `GET /jobs` → 历史运行列表（SQLite 持久化，重启可回看）
+- 设计要点：进度事件先落库再置终态（SSE 不漏尾事件）；token/成本用计数器快照**差分**按任务计量，避免进程累计值串数；单进程线程池执行，多 worker 部署需外部队列（诚实标注边界）
 
 **容器与 CI**：
 
@@ -161,6 +172,6 @@ docker compose up            # api 在 :8000，附可选 jaeger
 
 ## 简历可写（STAR 压缩版）
 
-> 自研企业级**数据分析 Multi-Agent 系统**：基于 harness 工程范式，实现「规划器 + 上下文隔离的探查子 agent + 汇总器」；探查采用 ReAct tool-calling 循环，工具与决策策略解耦（LLM 在线决策 / 离线确定性策略），并支持 **SQL 执行失败→读取错误→改写重试** 的自纠错；工具层以 MCP Server 暴露只读 SQL 与沙箱代码执行（可插拔后端：进程/容器/远程自动降级，环境变量白名单 + 超时）；引入 HITL 对外发布确认与 OpenTelemetry 全链路追踪；搭建「金标准回归 + 自纠错消融 + LLM-as-judge」评测体系：金标准 **4/4**，故障注入下自纠错使任务成功率由单步 **12.5%** 提升至 **87.5%（+75pt，平均 2.0 步修复）**，报告质量 **5/5**。自建全链路 span 轨迹（JSONL，可 OTLP→Jaeger）与 token/成本/延迟（p50/p95）/工具成功率指标采集；并实现 LLM 超时重试、失败自动降级模板、单子问题故障隔离的全链路容错；完成**生产化封装**：FastAPI 服务层（`/analyze /health /reports`，可选 Bearer 鉴权、防路径穿越）、Dockerfile 非 root + HEALTHCHECK、docker-compose 一键起、GitHub Actions CI（自测 + 评测 + 镜像构建）。
+> 自研企业级**数据分析 Multi-Agent 系统**：基于 harness 工程范式，实现「规划器 + 上下文隔离的探查子 agent + 汇总器」；探查采用 ReAct tool-calling 循环，工具与决策策略解耦（LLM 在线决策 / 离线确定性策略），并支持 **SQL 执行失败→读取错误→改写重试** 的自纠错；工具层以 MCP Server 暴露只读 SQL 与沙箱代码执行（可插拔后端：进程/容器/远程自动降级，环境变量白名单 + 超时）；引入 HITL 对外发布确认与 OpenTelemetry 全链路追踪；搭建「金标准回归 + 自纠错消融 + LLM-as-judge」评测体系：金标准 **4/4**，故障注入下自纠错使任务成功率由单步 **12.5%** 提升至 **87.5%（+75pt，平均 2.0 步修复）**，报告质量 **5/5**。自建全链路 span 轨迹（JSONL，可 OTLP→Jaeger）与 token/成本/延迟（p50/p95）/工具成功率指标采集；并实现 LLM 超时重试、失败自动降级模板、单子问题故障隔离的全链路容错；完成**生产化封装**：FastAPI 服务层（`/analyze /health /reports`，可选 Bearer 鉴权、防路径穿越）、**异步任务系统**（提交即返 job_id → 线程池后台执行 → SQLite(WAL) 持久化运行历史 → SSE 流式进度，token/成本按任务差分计量）、Dockerfile 非 root + HEALTHCHECK、docker-compose 一键起、GitHub Actions CI（自测 + 评测 + 镜像构建）。
 
 **可量化的点（已在 `python -m eval.run_eval` 实测）：** 金标准 **4/4**；自纠错消融 **单步 12.5% → 87.5%（+75pt，平均 2.0 步修复）**；报告质量评审 **5/5**。

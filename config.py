@@ -4,6 +4,7 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent
 DATA = ROOT / "data" / "analytics.db"
 REPORTS = ROOT / "reports"
+JOBS = ROOT / "data" / "jobs.db"       # 异步任务与事件日志（运行历史）
 
 
 def ensure_db():

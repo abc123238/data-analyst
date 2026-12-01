@@ -6,5 +6,6 @@ __pycache__/
 # 运行时生成的报告、数据库、轨迹、指标
 /reports/
 /data/analytics.db
+/data/jobs.db*
 /telemetry/traces/
 /telemetry/metrics.json
