@@ -29,7 +29,8 @@ def health():
     info = backend_info()
     return {"status": "ok", "sandbox": info["sandbox_backend"],
             "docker_available": info["docker_available"],
-            "e2b_available": info["e2b_available"]}
+            "e2b_available": info["e2b_available"],
+            "task_mode": jobs.TASK_MODE()}
 
 
 @app.post("/analyze")

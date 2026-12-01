@@ -25,6 +25,7 @@ jobs:
           python -m sandbox.selftest_backend
           python -m api.selftest_api
           python -m api.selftest_jobs
+          python -m workers.selftest_queue
           python -m eval.run_eval
 
   docker:
