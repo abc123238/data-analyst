@@ -17,7 +17,10 @@ python -m eval.repair_bench
 # 4) 自纠错单例自测（故意发错 SQL → 读错误 → 修正重试 → 成功）
 python -m agents.selftest_repair
 
-# 5) 指标管线自测（模拟 LLM 调用，验证 token/成本/延迟聚合）
+# 5) 容错自测（策略崩溃/工具报错/未知工具/LLM 失败降级）
+python -m agents.selftest_fault
+
+# 6) 指标管线自测（模拟 LLM 调用，验证 token/成本/延迟聚合）
 python -m telemetry.selftest
 ```
 
@@ -46,6 +49,7 @@ agents/
   explorer.py        探查子 agent：每子问题跑独立工具循环，上下文隔离
   reporter.py        汇总智能体：聚合摘要 + 沙箱绘图 + 出报告
   selftest_repair.py 自纠错自测：错误 SQL → 观察回灌 → 修正成功
+  selftest_fault.py  容错自测：策略崩溃/工具报错/未知工具/LLM 降级
 skills/              SKILL.md 渐进加载（规划只看索引，用到才读正文）
   loader.py
   revenue-trend/SKILL.md
@@ -75,6 +79,7 @@ eval/
 |---|---|
 | agent loop | `agents/react.py`：ReAct tool-calling 循环，策略与工具执行解耦；在线 LLM 决策、离线 Scripted 策略跑同一套循环，带最大步数与终止条件 |
 | SQL 自纠错 | 工具报错作为 observation 回灌，模型改写 SQL 重试；`selftest_repair` 可复现「错误→修正→成功」 |
+| 全链路容错 | LLM 超时+指数退避重试；策略崩溃→降级结束；工具/未知工具报错→观察回灌不崩；**LLM 失败自动回退模板策略**；单子问题失败隔离不拖垮整体 |
 | subagent 上下文隔离 | `agents/explorer.py`：每个子 agent 跑自己的工具循环，只拿自己的子问题+schema+技能正文，原始大结果不回流主上下文，只返回摘要（`react._shrink` 对回灌观察截断） |
 | SKILL.md 渐进加载 | `skills/loader.py`：规划阶段只读 name/description，实际用到才 `load()` 全文 |
 | MCP 工具层 | `tools/mcp_servers.py`：db / py 两个 FastMCP server（只读 SQL、沙箱执行） |
@@ -113,6 +118,6 @@ python main.py "近两年营收趋势" --yes
 
 ## 简历可写（STAR 压缩版）
 
-> 自研企业级**数据分析 Multi-Agent 系统**：基于 harness 工程范式，实现「规划器 + 上下文隔离的探查子 agent + 汇总器」；探查采用 ReAct tool-calling 循环，工具与决策策略解耦（LLM 在线决策 / 离线确定性策略），并支持 **SQL 执行失败→读取错误→改写重试** 的自纠错；工具层以 MCP Server 暴露只读 SQL 与沙箱代码执行（进程级隔离、环境变量白名单、超时）；引入 HITL 对外发布确认与 OpenTelemetry 全链路追踪；搭建「金标准回归 + 自纠错消融 + LLM-as-judge」评测体系：金标准 **4/4**，故障注入下自纠错使任务成功率由单步 **12.5%** 提升至 **87.5%（+75pt，平均 2.0 步修复）**，报告质量 **5/5**。自建全链路 span 轨迹（JSONL，可 OTLP→Jaeger）与 token/成本/延迟（p50/p95）/工具成功率指标采集。
+> 自研企业级**数据分析 Multi-Agent 系统**：基于 harness 工程范式，实现「规划器 + 上下文隔离的探查子 agent + 汇总器」；探查采用 ReAct tool-calling 循环，工具与决策策略解耦（LLM 在线决策 / 离线确定性策略），并支持 **SQL 执行失败→读取错误→改写重试** 的自纠错；工具层以 MCP Server 暴露只读 SQL 与沙箱代码执行（进程级隔离、环境变量白名单、超时）；引入 HITL 对外发布确认与 OpenTelemetry 全链路追踪；搭建「金标准回归 + 自纠错消融 + LLM-as-judge」评测体系：金标准 **4/4**，故障注入下自纠错使任务成功率由单步 **12.5%** 提升至 **87.5%（+75pt，平均 2.0 步修复）**，报告质量 **5/5**。自建全链路 span 轨迹（JSONL，可 OTLP→Jaeger）与 token/成本/延迟（p50/p95）/工具成功率指标采集；并实现 LLM 超时重试、失败自动降级模板、单子问题故障隔离的全链路容错。
 
 **可量化的点（已在 `python -m eval.run_eval` 实测）：** 金标准 **4/4**；自纠错消融 **单步 12.5% → 87.5%（+75pt，平均 2.0 步修复）**；报告质量评审 **5/5**。

@@ -84,6 +84,9 @@ def compose(question: str, findings: list, llm=None) -> dict:
             continue
         md += [f"## {f['sub_question']}", "", f"- 结论：{f['summary']}", ""]
         cols = f["columns"]
+        if not cols or not f["rows"]:
+            md.append("_（本维度未取得数据）_\n")
+            continue
         md.append("| " + " | ".join(cols) + " |")
         md.append("| " + " | ".join(["---"] * len(cols)) + " |")
         for row in f["rows"][:12]:

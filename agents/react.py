@@ -9,7 +9,13 @@ def run_react(task: str, tools: dict, policy, max_steps: int = 8, verbose: bool 
     log = print if verbose else (lambda *a, **k: None)
     history = []
     for step in range(1, max_steps + 1):
-        action = policy.next(task, history) or {}
+        try:
+            action = policy.next(task, history) or {}
+        except Exception as e:
+            # 策略崩溃不应拖垮整体：降级为结束
+            log(f"    step {step}: policy 异常 → 降级结束：{e}")
+            return {"steps": history, "final": {"answer": "", "error": str(e)},
+                    "stopped": "policy_error", "step_count": step}
         name = action.get("action")
         if name == "final":
             log(f"    step {step}: final")

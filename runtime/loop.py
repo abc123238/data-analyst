@@ -24,8 +24,17 @@ def run(question: str, llm=None, auto_approve: bool = False, verbose: bool = Tru
                 sk = loader.load(p["skill"])          # 渐进加载：仅此处读取技能全文
                 if sk:
                     log(f"  [技能加载] {p['skill']}")
-                f = explorer.investigate(p, schema, sk, llm, verbose=verbose)
-                log(f"  [{p['skill']}] 完成，agent {f['steps']} 步（{f['stopped']}）")
+                try:
+                    f = explorer.investigate(p, schema, sk, llm, verbose=verbose)
+                except Exception as e:
+                    # 单个子问题失败不应拖垮整体：降级为空结论，继续其它维度
+                    log(f"  [{p['skill']}] 探查失败，降级为空结论：{e}")
+                    incr("explorer_failures_total", 1, skill=p["skill"])
+                    f = {"sub_question": p["sub_question"], "skill": p["skill"], "sql": None,
+                         "columns": [], "rows": [], "summary": f"探查失败：{e}",
+                         "steps": 0, "stopped": "error", "degraded": True}
+                tag = " [降级]" if f.get("degraded") else ""
+                log(f"  [{p['skill']}] 完成，agent {f['steps']} 步（{f['stopped']}）{tag}")
                 findings.append(f)
 
         # 发布前人工确认（HITL）：危险/对外动作必须过闸

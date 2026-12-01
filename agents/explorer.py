@@ -1,5 +1,5 @@
-# 探查子智能体：每个子问题跑一个独立的 tool-calling 循环（上下文隔离），
-# 只把摘要/结果集回流，原始过程留在子 agent 内部。overview 恒用确定性模板以保证指标稳定。
+# 探查子智能体：每个子问题跑一个独立的 tool-calling 循环（上下文隔离）。
+# 容错：在线 LLM 未产出有效数据时，自动降级到确定性模板策略，保证报告不空。
 from agents import toolkit, react
 
 # 技能 → 兜底 SQL 模板（离线运行与在线失败回退时使用）
@@ -27,26 +27,22 @@ _TOOLS = {
 def investigate(sub: dict, schema: str, skill: dict | None, llm=None, verbose: bool = True) -> dict:
     name = sub["skill"]
     guide = skill["body"] if skill else ""
+    online = llm is not None and getattr(llm, "online", False)
+    degraded = False
 
-    # 选策略：overview 恒确定性；其余在线走 LLM 工具循环，离线走模板脚本策略
-    if name != "overview" and llm is not None and getattr(llm, "online", False):
-        policy = react.LLMPolicy(llm, schema=schema, guide=guide)
+    if name != "overview" and online:
+        res, rows, cols, used_sql, err = _run(sub, schema, guide,
+                                              react.LLMPolicy(llm, schema=schema, guide=guide), verbose)
+        if not rows:
+            # LLM 失败/无结果 → 降级到确定性模板
+            if verbose:
+                print("  [降级] LLM 未产出有效结果，回退模板策略")
+            degraded = True
+            res, rows, cols, used_sql, err = _run(sub, schema, guide,
+                                                  react.ScriptedPolicy(_SKILL_SQL.get(name)), verbose)
     else:
-        policy = react.ScriptedPolicy(_SKILL_SQL.get(name))
-
-    res = react.run_react(sub["sub_question"], _TOOLS, policy, max_steps=8, verbose=verbose)
-
-    # 取「最后一条成功的 run_sql 观察」作为数据，兼容多步/自纠错过程
-    rows, cols, used_sql, err = [], [], None, None
-    for h in res["steps"]:
-        act = h["action"]
-        if act.get("action") == "run_sql":
-            used_sql = (act.get("input") or {}).get("sql")
-            obs = h["observation"]
-            if obs.get("ok"):
-                rows, cols, err = obs.get("rows", []), obs.get("columns", []), None
-            else:
-                err = obs.get("error")
+        res, rows, cols, used_sql, err = _run(sub, schema, guide,
+                                              react.ScriptedPolicy(_SKILL_SQL.get(name)), verbose)
 
     final = res.get("final", {})
     if rows:
@@ -57,8 +53,29 @@ def investigate(sub: dict, schema: str, skill: dict | None, llm=None, verbose: b
     return {
         "sub_question": sub["sub_question"], "skill": name, "sql": used_sql,
         "columns": cols, "rows": rows, "summary": summary,
-        "steps": res["step_count"], "stopped": res["stopped"],
+        "steps": res["step_count"], "stopped": res["stopped"], "degraded": degraded,
     }
+
+
+def _run(sub, schema, guide, policy, verbose):
+    res = react.run_react(sub["sub_question"], _TOOLS, policy, max_steps=8, verbose=verbose)
+    rows, cols, used_sql, err = _extract(res)
+    return res, rows, cols, used_sql, err
+
+
+def _extract(res):
+    """取「最后一条成功的 run_sql 观察」作为数据，兼容多步/自纠错过程。"""
+    rows, cols, used_sql, err = [], [], None, None
+    for h in res["steps"]:
+        act = h["action"]
+        if act.get("action") == "run_sql":
+            used_sql = (act.get("input") or {}).get("sql")
+            obs = h["observation"]
+            if obs.get("ok"):
+                rows, cols, err = obs.get("rows", []), obs.get("columns", []), None
+            else:
+                err = obs.get("error")
+    return rows, cols, used_sql, err
 
 
 def _summarize(skill: str, rows: list) -> str:
