@@ -2,7 +2,7 @@
 # 启动：uvicorn api.app:app --host 0.0.0.0 --port 8000
 import os, json, time, pathlib
 from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse, HTMLResponse
 from pydantic import BaseModel
 
 import config
@@ -17,11 +17,16 @@ class AnalyzeReq(BaseModel):
     auto_approve: bool = True
 
 
-def _auth(authorization: str | None):
-    """可选鉴权：设置了 API_KEY 时校验 Bearer。"""
+def _auth(authorization: str | None, token: str | None = None):
+    """可选鉴权：设置 API_KEY 时校验 Bearer。SSE 因 EventSource 不能带 header，允许 ?token= 等价传入。"""
     key = os.environ.get("API_KEY")
-    if key and authorization != f"Bearer {key}":
+    if key and authorization != f"Bearer {key}" and token != key:
         raise HTTPException(status_code=401, detail="unauthorized")
+
+
+@app.get("/", response_class=HTMLResponse)
+def index():
+    return (config.ROOT / "web" / "index.html").read_text(encoding="utf-8")
 
 
 @app.get("/health")
@@ -68,9 +73,10 @@ def get_job(job_id: str, authorization: str | None = Header(default=None)):
 
 
 @app.get("/jobs/{job_id}/events")
-def job_events(job_id: str, authorization: str | None = Header(default=None)):
+def job_events(job_id: str, authorization: str | None = Header(default=None),
+               token: str | None = None):
     """SSE 流式进度：先回放已产生事件，再跟随后续事件直到任务终态。"""
-    _auth(authorization)
+    _auth(authorization, token)
     store = jobs.JobStore()
     if not store.exists(job_id):
         raise HTTPException(status_code=404, detail="任务不存在")

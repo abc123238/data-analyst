@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<!-- data-analyst web ui : 最小可视化 demo，原生 JS + SSE，零构建 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>企业数据分析 Agent · 可视化 Demo</title>
+<style>
+  :root { --bg:#0f1216; --panel:#171c22; --line:#2a323c; --fg:#e6edf3; --mut:#8b97a5;
+          --accent:#4f7cff; --ok:#3fb950; --warn:#d29922; --err:#f85149; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg);
+         font-family:-apple-system,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif; }
+  header { padding:20px 24px; border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:18px; }
+  header .sub { color:var(--mut); font-size:13px; margin-top:4px; }
+  main { max-width:1080px; margin:0 auto; padding:20px 24px 80px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; }
+  input[type=text] { flex:1; min-width:240px; padding:11px 14px; border-radius:8px;
+        border:1px solid var(--line); background:var(--panel); color:var(--fg); font-size:14px; }
+  .key { width:180px; padding:11px 14px; border-radius:8px; border:1px solid var(--line);
+        background:var(--panel); color:var(--fg); font-size:13px; }
+  button { padding:11px 20px; border-radius:8px; border:0; background:var(--accent);
+        color:#fff; font-size:14px; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  section { margin-top:22px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  h2 { font-size:14px; color:var(--mut); margin:0 0 12px; font-weight:600;
+       text-transform:uppercase; letter-spacing:.04em; }
+  #log { font-family:ui-monospace,Consolas,monospace; font-size:13px; line-height:1.7;
+         max-height:260px; overflow:auto; }
+  #log .ln { display:flex; gap:8px; }
+  #log .t { flex:0 0 64px; color:var(--mut); }
+  #log .m { flex:1; white-space:pre-wrap; word-break:break-word; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .card { background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+  .card .k { color:var(--mut); font-size:12px; }
+  .card .v { font-size:22px; font-weight:600; margin-top:6px; }
+  #report { font-size:14px; line-height:1.75; }
+  #report h1 { font-size:20px; } #report h2 { font-size:16px; color:var(--fg);
+       text-transform:none; letter-spacing:0; margin-top:22px; }
+  #report table { border-collapse:collapse; width:100%; margin:10px 0; font-size:13px; }
+  #report th, #report td { border:1px solid var(--line); padding:6px 10px; text-align:left; }
+  #report th { background:var(--bg); color:var(--mut); }
+  #report img { max-width:100%; background:#fff; border-radius:8px; margin:12px 0; }
+  #report ul { padding-left:20px; }
+  .hist-item { display:flex; justify-content:space-between; gap:10px; padding:8px 10px;
+       border-radius:6px; cursor:pointer; }
+  .hist-item:hover { background:var(--bg); }
+  .hist-item .q { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .badge { font-size:11px; padding:1px 8px; border-radius:999px; border:1px solid var(--line); color:var(--mut); }
+  .badge.succeeded { color:var(--ok); border-color:var(--ok); }
+  .badge.failed { color:var(--err); border-color:var(--err); }
+  .badge.running, .badge.queued { color:var(--warn); border-color:var(--warn); }
+  .muted { color:var(--mut); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>企业数据分析 Agent · 可视化 Demo</h1>
+  <div class="sub">自然语言提问 → 规划 → 子 agent 并行探查 → 沙箱取数绘图 → 报告。实时进度走 SSE。</div>
+</header>
+<main>
+  <div class="row">
+    <input id="q" type="text" placeholder="例如：近两年营收趋势和各品类占比怎么样" value="近两年营收趋势和各品类占比怎么样">
+    <input id="key" class="key" type="text" placeholder="API Key（可选）">
+    <button id="go">开始分析</button>
+  </div>
+
+  <section>
+    <h2>实时进度</h2>
+    <div class="panel"><div id="log" class="muted">等待提问…</div></div>
+  </section>
+
+  <section id="resultSec" hidden>
+    <h2>关键指标</h2>
+    <div id="cards" class="cards"></div>
+  </section>
+
+  <section id="reportSec" hidden>
+    <h2>分析报告</h2>
+    <div id="report" class="panel"></div>
+  </section>
+
+  <section>
+    <h2>历史任务</h2>
+    <div id="hist" class="panel muted">暂无记录</div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const state = { key: "" };
+
+function logLine(msg, color) {
+  const log = $("log");
+  if (log.classList.contains("muted")) { log.classList.remove("muted"); log.textContent = ""; }
+  const now = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+  const ln = document.createElement("div"); ln.className = "ln";
+  const t = document.createElement("span"); t.className = "t"; t.textContent = now;
+  const m = document.createElement("span"); m.className = "m"; m.textContent = msg;
+  if (color) m.style.color = color;
+  ln.append(t, m); log.append(ln); log.scrollTop = log.scrollHeight;
+}
+
+function authHeaders() {
+  return state.key ? { "Authorization": "Bearer " + state.key } : {};
+}
+
+async function run() {
+  const question = $("q").value.trim();
+  if (!question) { logLine("请输入问题", "var(--err)"); return; }
+  state.key = $("key").value.trim();
+  $("go").disabled = true;
+  $("resultSec").hidden = true; $("reportSec").hidden = true;
+  $("cards").innerHTML = ""; $("report").innerHTML = "";
+  $("log").classList.remove("muted"); $("log").textContent = "";
+
+  let jobId;
+  try {
+    const r = await fetch("/analyze/async", {
+      method: "POST",
+      headers: Object.assign({ "Content-Type": "application/json" }, authHeaders()),
+      body: JSON.stringify({ question: question, auto_approve: true })
+    });
+    if (!r.ok) throw new Error("HTTP " + r.status + " " + (await r.text()));
+    const data = await r.json();
+    jobId = data.job_id;
+    logLine("已提交任务 " + jobId + "（" + data.mode + " 模式）", "var(--accent)");
+  } catch (e) {
+    logLine("提交失败：" + e.message, "var(--err)");
+    $("go").disabled = false; return;
+  }
+
+  const token = state.key ? "?token=" + encodeURIComponent(state.key) : "";
+  const es = new EventSource("/jobs/" + jobId + "/events" + token);
+  let finished = false;
+
+  const on = (type, fn) => es.addEventListener(type, (ev) => {
+    let d = {}; try { d = JSON.parse(ev.data); } catch (_) {}
+    fn(d);
+  });
+
+  on("start", () => logLine("任务开始"));
+  on("planned", (d) => logLine("规划出 " + d.count + " 个子问题：" + (d.sub_questions || []).join("；")));
+  on("subagent_start", (d) => logLine("▶ 探查 [" + d.skill + "] " + d.sub_question));
+  on("subagent_done", (d) => logLine("✔ [" + d.skill + "] 完成，取数 " + d.rows + " 行，" +
+      d.steps + " 步" + (d.degraded ? "（降级）" : ""), d.degraded ? "var(--warn)" : null));
+  on("hitl", (d) => logLine("⚠ 待确认：" + d.action + "（" + d.detail + "）", "var(--warn)"));
+  on("report", (d) => logLine("📄 生成报告，图表 " + d.charts + " 张"));
+  on("done", () => { finished = true; logLine("✅ 分析完成", "var(--ok)"); loadJob(jobId); es.close(); });
+  on("failed", (d) => { finished = true; logLine("❌ 失败：" + (d.error || "未知错误"), "var(--err)"); es.close(); });
+  on("end", () => { if (finished) { es.close(); loadHistory(); } });
+
+  es.onerror = () => { if (!finished) { /* 连接中断，等浏览器自动重连 */ } };
+
+  $("go").disabled = false;
+}
+
+async function loadJob(jobId) {
+  const r = await fetch("/jobs/" + jobId, { headers: authHeaders() });
+  if (!r.ok) return;
+  const job = await r.json();
+  renderResult(job);
+}
+
+function renderResult(job) {
+  const res = job.result || {};
+  const m = res.metrics || {};
+  const items = [];
+  if (m.total_revenue != null) items.push(["总营收", "¥" + Number(m.total_revenue).toLocaleString()]);
+  if (m.order_count != null) items.push(["完成订单", m.order_count]);
+  if (m.aov != null) items.push(["客单价", "¥" + Number(m.aov).toLocaleString()]);
+  if (res.llm_tokens != null) items.push(["LLM tokens", res.llm_tokens]);
+  if (res.spans != null) items.push(["spans", res.spans]);
+  const cards = $("cards"); cards.innerHTML = "";
+  items.forEach(([k, v]) => {
+    const d = document.createElement("div"); d.className = "card";
+    const a = document.createElement("div"); a.className = "k"; a.textContent = k;
+    const b = document.createElement("div"); b.className = "v"; b.textContent = v;
+    d.append(a, b); cards.append(d);
+  });
+  $("resultSec").hidden = items.length === 0;
+
+  if (res.report_path) {
+    const base = String(res.report_path).split(/[\\/]/).pop();
+    fetch("/reports/" + encodeURIComponent(base), { headers: authHeaders() })
+      .then((r) => r.ok ? r.text() : "")
+      .then((md) => { if (md) { $("report").innerHTML = mdToHtml(md); $("reportSec").hidden = false; } });
+  }
+}
+
+/* ---- 极简 Markdown 渲染（先转义再套结构，防注入） ---- */
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function inline(s) { return s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"); }
+function renderTable(block) {
+  const rows = block.map((l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim()));
+  let html = "<table>";
+  rows.forEach((cells, idx) => {
+    if (idx === 1 && cells.every((c) => /^:?-+:?$/.test(c.replace(/\s/g, "")))) return;
+    const tag = idx === 0 ? "th" : "td";
+    html += "<tr>" + cells.map((c) => "<" + tag + ">" + inline(esc(c)) + "</" + tag + ">").join("") + "</tr>";
+  });
+  return html + "</table>";
+}
+function mdToHtml(md) {
+  md = md.replace(/\r\n?/g, "\n");           // 统一换行，避免 CRLF 使标题正则匹配失败
+  const lines = md.split("\n"); const out = []; let i = 0;
+  while (i < lines.length) {
+    const ln = lines[i];
+    if (/^\s*\|/.test(ln)) {
+      const block = [];
+      while (i < lines.length && /^\s*\|/.test(lines[i])) block.push(lines[i++]);
+      out.push(renderTable(block)); continue;
+    }
+    const img = ln.match(/^!\[(.*?)\]\((.*?)\)/);
+    if (img) { out.push('<img alt="' + esc(img[1]) + '" src="/reports/' + encodeURIComponent(img[2]) + '">'); i++; continue; }
+    const h = ln.match(/^(#{1,6})\s+(.*)$/);
+    if (h) { const n = h[1].length; out.push("<h" + n + ">" + inline(esc(h[2])) + "</h" + n + ">"); i++; continue; }
+    if (/^\s*-\s/.test(ln)) {
+      const li = [];
+      while (i < lines.length && /^\s*-\s/.test(lines[i])) li.push("<li>" + inline(esc(lines[i++].replace(/^\s*-\s/, ""))) + "</li>");
+      out.push("<ul>" + li.join("") + "</ul>"); continue;
+    }
+    if (ln.trim() === "") { i++; continue; }
+    out.push("<p>" + inline(esc(ln)) + "</p>"); i++;
+  }
+  return out.join("\n");
+}
+
+async function loadHistory() {
+  try {
+    const r = await fetch("/jobs?limit=10", { headers: authHeaders() });
+    if (!r.ok) return;
+    const { jobs } = await r.json();
+    const box = $("hist");
+    if (!jobs || jobs.length === 0) { box.className = "panel muted"; box.textContent = "暂无记录"; return; }
+    box.className = "panel"; box.innerHTML = "";
+    jobs.forEach((j) => {
+      const item = document.createElement("div"); item.className = "hist-item";
+      const q = document.createElement("span"); q.className = "q"; q.textContent = j.question;
+      const b = document.createElement("span"); b.className = "badge " + j.status; b.textContent = j.status;
+      item.append(q, b);
+      item.onclick = () => { if (j.status === "succeeded") { loadJob(j.id); } };
+      box.append(item);
+    });
+  } catch (_) {}
+}
+
+$("go").onclick = run;
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
+loadHistory();
+</script>
+</body>
+</html>

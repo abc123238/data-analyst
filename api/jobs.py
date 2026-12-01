@@ -209,7 +209,7 @@ def _execute(store: JobStore, job_id: str, question: str, auto_approve: bool):
                   "llm_tokens": summary["llm_tokens"]})
         store.finish(job_id, "succeeded", result=summary)
     except Exception as e:
-        on_event({"type": "error", "error": str(e)})
+        on_event({"type": "failed", "error": str(e)})
         store.finish(job_id, "failed", error=str(e))
 
 
