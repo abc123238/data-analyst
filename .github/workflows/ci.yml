@@ -28,7 +28,9 @@ jobs:
           python -m api.selftest_web
           python -m api.selftest_datasets
           python -m workers.selftest_queue
+          python -m eval.selftest_gate
           python -m eval.run_eval
+          python -m eval.gate
 
   docker:
     runs-on: ubuntu-latest

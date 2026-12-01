@@ -118,6 +118,7 @@ requirements-api.txt / requirements-optional.txt  可选依赖（FastAPI / MCP�
 | 异步任务/流式 | `api/jobs.py`：提交即返 job_id，进度事件落 SQLite(WAL)；`/jobs/{id}/events` 用 SSE 回放+跟随，`/jobs` 持久化运行历史；`TASK_MODE=queue` 时 SQLite 即队列，`workers/runner.py` 原子领取执行，可多进程横向扩展 + 心跳超时回收卡死任务 |
 | 可视化前端 | `web/index.html`：原生 JS + `EventSource`(SSE) 实时进度，指标卡 + SVG 图表 + 极简 markdown 渲染，走 `/analyze/async → /jobs/{id}/events → /jobs/{id}` 完整异步链路；零构建、随服务托管于 `/` |
 | 数据接入 | `api/datasets.py`：CSV 上传→类型推断(INTEGER/REAL/TEXT)→建表；表名白名单 + 列名双引号转义防注入 + 保护内置核心表；分析链按 live schema 自动可见 |
+| 性能/成本门禁 | `eval/gate.py`：固定负载按阈值断言 工具成功率 / 单次耗时 p95 / LLM 延迟 p95 / 总成本，超标非零退出进 CI；离线无真实 LLM 时延迟与成本如实 SKIP |
 
 ## 可观测（轨迹 + 指标）
 
@@ -227,8 +228,29 @@ uvicorn api.app:app --port 8000      # 打开 http://localhost:8000/
 python -m api.selftest_web           # 页面托管 + 报告/图表可访问自测
 ```
 
+## 性能/成本 CI 门禁
+
+`eval/gate.py` 跑一组**固定工作负载**（3 个典型问题），对关键量化指标按阈值断言；任一超标即**非零退出**，CI 直接变红。门禁判定逻辑抽成纯函数 `evaluate()`，配 `eval/selftest_gate.py` 单测覆盖通过/失败/SKIP 各分支。
+
+| 断言项 | 默认阈值 | 方向 | 离线行为 |
+|---|---|---|---|
+| 工具成功率 | `≥ 0.99` | 越高越好 | 照常判定 |
+| 单次耗时 p95(ms) | `≤ 20000` | 越低越好 | 照常判定（墙钟） |
+| LLM 延迟 p95(ms) | `≤ 30000` | 越低越好 | **SKIP**（无真实 LLM 调用） |
+| 总成本(USD) | `≤ 0.10` | 越低越好 | **SKIP**（成本为 0） |
+
+设计要点：**离线模式没有真实 LLM 调用，延迟与成本如实 SKIP、绝不伪造**；工具成功率与墙钟耗时在任何模式下都确定性可判定。配真实模型后在 CI 里注入 Key，延迟与成本两项随即转为实判。
+
+阈值可用环境变量覆盖：`GATE_TOOL_SUCCESS_MIN` / `GATE_RUN_P95_MS` / `GATE_LLM_P95_MS` / `GATE_COST_USD_MAX`。
+
+```powershell
+python -m eval.selftest_gate              # 门禁逻辑单测（纯函数分支）
+python -m eval.gate                       # 跑固定负载并断言（0 通过 / 1 超标）
+$env:GATE_RUN_P95_MS="1"; python -m eval.gate   # 故意收紧阈值 → FAIL 退出码 1，验证 CI 会拦
+```
+
 ## 简历可写（STAR 压缩版）
 
-> 自研企业级**数据分析 Multi-Agent 系统**：基于 harness 工程范式，实现「规划器 + 上下文隔离的探查子 agent + 汇总器」；探查采用 ReAct tool-calling 循环，工具与决策策略解耦（LLM 在线决策 / 离线确定性策略），并支持 **SQL 执行失败→读取错误→改写重试** 的自纠错；工具层以 MCP Server 暴露只读 SQL 与沙箱代码执行（可插拔后端：进程/容器/远程自动降级，环境变量白名单 + 超时）；引入 HITL 对外发布确认与 OpenTelemetry 全链路追踪；搭建「金标准回归 + 自纠错消融 + LLM-as-judge」评测体系：金标准 **4/4**，故障注入下自纠错使任务成功率由单步 **12.5%** 提升至 **87.5%（+75pt，平均 2.0 步修复）**，报告质量 **5/5**。自建全链路 span 轨迹（JSONL，可 OTLP→Jaeger）与 token/成本/延迟（p50/p95）/工具成功率指标采集；并实现 LLM 超时重试、失败自动降级模板、单子问题故障隔离的全链路容错；完成**生产化封装**：FastAPI 服务层（`/analyze /health /reports`，可选 Bearer 鉴权、防路径穿越）、**异步任务系统**（提交即返 job_id → SQLite(WAL) 持久化运行历史 → SSE 流式进度，token/成本按任务差分计量；`TASK_MODE=queue` 时以 SQLite 为队列、原子领取 + 独立 worker 进程横向扩展 + 心跳超时回收卡死任务，实现崩溃恢复）、Dockerfile 非 root + HEALTHCHECK、docker-compose 一键起、GitHub Actions CI（自测 + 评测 + 镜像构建）；支持 **CSV 自助数据接入**（类型推断建表 + 标识符转义防注入 + 内置表保护）；并交付**零构建可视化前端**（原生 JS + SSE 实时进度 + 指标卡 + 图表 + 报告渲染，随服务托管于 `/`）。
+> 自研企业级**数据分析 Multi-Agent 系统**：基于 harness 工程范式，实现「规划器 + 上下文隔离的探查子 agent + 汇总器」；探查采用 ReAct tool-calling 循环，工具与决策策略解耦（LLM 在线决策 / 离线确定性策略），并支持 **SQL 执行失败→读取错误→改写重试** 的自纠错；工具层以 MCP Server 暴露只读 SQL 与沙箱代码执行（可插拔后端：进程/容器/远程自动降级，环境变量白名单 + 超时）；引入 HITL 对外发布确认与 OpenTelemetry 全链路追踪；搭建「金标准回归 + 自纠错消融 + LLM-as-judge」评测体系：金标准 **4/4**，故障注入下自纠错使任务成功率由单步 **12.5%** 提升至 **87.5%（+75pt，平均 2.0 步修复）**，报告质量 **5/5**。自建全链路 span 轨迹（JSONL，可 OTLP→Jaeger）与 token/成本/延迟（p50/p95）/工具成功率指标采集；并实现 LLM 超时重试、失败自动降级模板、单子问题故障隔离的全链路容错；完成**生产化封装**：FastAPI 服务层（`/analyze /health /reports`，可选 Bearer 鉴权、防路径穿越）、**异步任务系统**（提交即返 job_id → SQLite(WAL) 持久化运行历史 → SSE 流式进度，token/成本按任务差分计量；`TASK_MODE=queue` 时以 SQLite 为队列、原子领取 + 独立 worker 进程横向扩展 + 心跳超时回收卡死任务，实现崩溃恢复）、Dockerfile 非 root + HEALTHCHECK、docker-compose 一键起、GitHub Actions CI（自测 + 评测 + 镜像构建）；支持 **CSV 自助数据接入**（类型推断建表 + 标识符转义防注入 + 内置表保护）；并交付**零构建可视化前端**（原生 JS + SSE 实时进度 + 指标卡 + 图表 + 报告渲染，随服务托管于 `/`）；另设 **CI 量化门禁**（工具成功率 / 耗时 p95 / LLM 延迟 / 成本阈值断言，超标非零退出，离线如实 SKIP），防止性能与成本回退。
 
 **可量化的点（已在 `python -m eval.run_eval` 实测）：** 金标准 **4/4**；自纠错消融 **单步 12.5% → 87.5%（+75pt，平均 2.0 步修复）**；报告质量评审 **5/5**。
