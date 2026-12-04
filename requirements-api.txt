@@ -1,3 +1,7 @@
 # API 服务层依赖（核心分析链路本身零依赖，仅跑 HTTP 服务需要这些）
 fastapi>=0.110
 uvicorn[standard]>=0.29
+python-multipart>=0.0.9   # multipart/form-data 文件上传
+openpyxl>=3.1             # Excel .xlsx 解析
+xlrd>=2.0                 # Excel .xls 解析
+httpx2                    # TestClient（api.selftest_* 自测用；新版 starlette 要求）

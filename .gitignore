@@ -2,6 +2,13 @@
 __pycache__/
 *.pyc
 .env
+.idea/
+.venv/
+.vscode/
+node_modules/
+dist/
+build/
+*.log
 
 # 运行时生成的报告、数据库、轨迹、指标
 /reports/

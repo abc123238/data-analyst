@@ -1,6 +1,14 @@
 [
   {"q": "近两年整体营收和订单情况如何", "expect_keywords": ["整体概览", "总营收"]},
+  {"q": "公司整体经营概况", "expect_keywords": ["整体概览", "总营收"]},
+  {"q": "整体业绩怎样", "expect_keywords": ["整体概览"]},
   {"q": "看看月度营收趋势", "expect_keywords": ["月度营收趋势", "结论"]},
+  {"q": "近两年营收增长情况", "expect_keywords": ["月度营收趋势"]},
+  {"q": "营收的同比环比变化", "expect_keywords": ["月度营收趋势"]},
   {"q": "各品类销售占比怎么样", "expect_keywords": ["品类", "占比"]},
-  {"q": "各区域销售额分布如何", "expect_keywords": ["区域"]}
+  {"q": "各商品分类的销售额", "expect_keywords": ["品类", "占比"]},
+  {"q": "品类结构分析", "expect_keywords": ["品类", "占比"]},
+  {"q": "各区域销售额分布如何", "expect_keywords": ["区域"]},
+  {"q": "不同地区的销售情况", "expect_keywords": ["区域"]},
+  {"q": "按地域看销售额", "expect_keywords": ["区域"]}
 ]

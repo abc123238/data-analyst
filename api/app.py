@@ -1,7 +1,7 @@
 # FastAPI 服务层：把分析流水线暴露为 HTTP 接口。
 # 启动：uvicorn api.app:app --host 0.0.0.0 --port 8000
 import os, json, time, pathlib
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, UploadFile, File, Form
 from fastapi.responses import FileResponse, StreamingResponse, HTMLResponse
 from pydantic import BaseModel
 
@@ -15,11 +15,6 @@ app = FastAPI(title="企业数据分析 Multi-Agent", version="1.0.0")
 class AnalyzeReq(BaseModel):
     question: str
     auto_approve: bool = True
-
-
-class DatasetReq(BaseModel):
-    table: str
-    csv: str
 
 
 def _auth(authorization: str | None, token: str | None = None):
@@ -104,13 +99,14 @@ def job_events(job_id: str, authorization: str | None = Header(default=None),
                              headers={"Cache-Control": "no-cache"})
 
 
-# ---------------- 数据接入：上传 CSV 建表，分析链按 live schema 自动可见 ----------------
+# ---------------- 数据接入：上传 CSV/TSV/TXT/JSON/Excel 建表，分析链按 live schema 自动可见 ----------------
 
 @app.post("/datasets", status_code=201)
-def upload_dataset(req: DatasetReq, authorization: str | None = Header(default=None)):
+def upload_dataset(table: str = Form(...), file: UploadFile = File(...),
+                   authorization: str | None = Header(default=None)):
     _auth(authorization)
     try:
-        return datasets.ingest_csv(req.table, req.csv)
+        return datasets.ingest(table, file.filename or "", file.file.read())
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 

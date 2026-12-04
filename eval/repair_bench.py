@@ -40,6 +40,32 @@ _CASES = [
         "SELECT category, SUM(amount) AS s FROM order_items GROUP BY category",
         "SELECT p.category, ROUND(SUM(oi.quantity*oi.unit_price),2) AS s "
         "FROM order_items oi JOIN products p USING(product_id) GROUP BY p.category"]},
+    {"name": "引号未闭合", "attempts": [
+        "SELECT COUNT(*) FROM orders WHERE status='completed",
+        "SELECT COUNT(*) AS n FROM orders WHERE status='completed'"]},
+    {"name": "列不存在", "attempts": [
+        "SELECT no_such_col FROM orders",
+        "SELECT amount FROM orders LIMIT 5"]},
+    {"name": "函数缺参", "attempts": [
+        "SELECT substr() FROM orders",
+        "SELECT substr(order_date,1,7) AS m FROM orders LIMIT 3"]},
+    {"name": "括号不匹配", "attempts": [
+        "SELECT SUM(amount FROM orders",
+        "SELECT ROUND(SUM(amount),2) AS s FROM orders"]},
+    {"name": "表别名错", "attempts": [
+        "SELECT o.amount FROM order o LIMIT 5",
+        "SELECT o.amount FROM orders o LIMIT 5"]},
+    {"name": "GROUP BY 失败", "attempts": [
+        "SELECT category, COUNT(*) FROM products GROUP BY",
+        "SELECT category, COUNT(*) AS n FROM products GROUP BY category"]},
+    {"name": "子查询列错", "attempts": [
+        "SELECT * FROM (SELECT badcol FROM products) LIMIT 5",
+        "SELECT category FROM products LIMIT 5"]},
+    {"name": "多步四步修正", "attempts": [
+        "SELECT region FROM cust",
+        "SELECT nope FROM customers",
+        "SELECT region FROM customers WHERE z=1",
+        "SELECT region, COUNT(*) AS n FROM customers GROUP BY region"]},
 ]
 
 
