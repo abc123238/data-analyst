@@ -94,7 +94,8 @@ sandbox/executor.py  可插拔沙箱 process/docker/e2b；demo 自动降级，�
 telemetry/otel.py    轨迹(JSONL)+指标(counters/histograms)，可选 OTLP→Jaeger
 hitl/gate.py         人在回路闸门
 llm/client.py        标准库 urllib，兼容 OpenAI 协议网关
-eval/                金标准回归 + 自纠错消融 + 报告质量评审 + CI 门禁
+eval/                金标准回归 + 语义错检出与定向重写 + 报告质量评审 + CI 门禁
+semantics/           指标口径唯一真值源：metrics.json + loader（生成与校验共用）
 api/                 FastAPI：同步/异步/SSE/任务/数据接入/前端托管
   deps.py            鉴权依赖：Bearer/API_KEY → Principal，RBAC + SSE ticket + 限流
 enterprise/          企业化：settings（双模式 fail-closed）/auth/rbac/audit/redact/quota/ratelimit/retention/cli
@@ -115,4 +116,4 @@ web/index.html       零构建前端：SSE 进度 + 指标卡 + 图表 + 报告
 | CI 门禁 | 单次耗时 p95 | ≤ 20000ms | 墙钟 |
 | CI 门禁 | LLM 延迟 / 成本 | ≤ 30s / ≤ $0.10 | 在线实判，离线如实 SKIP |
 
-> 所有数字的完整口径与复现方式见 [评测体系](./07-evaluation.md)。所有数字来自 `python -m eval.run_eval` / `python -m eval.gate`，离线可复现。
+> 所有数字的完整口径与复现方式见 [评测体系](./07-evaluation.md)。数字来自 `python -m eval.run_eval`、`python -m eval.selfcheck_bench` 与 `python -m eval.gate`，离线可复现（重写层需真实模型，无 Key 时跳过）。
