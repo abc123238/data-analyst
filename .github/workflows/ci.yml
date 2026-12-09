@@ -22,6 +22,7 @@ jobs:
           python -m agents.selftest_fault
           python -m agents.selftest_repair
           python -m semantics.selftest
+          python -m agents.selftest_sqlcheck
           python -m telemetry.selftest
           python -m sandbox.selftest_backend
           python -m api.selftest_api
