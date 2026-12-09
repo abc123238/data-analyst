@@ -1,4 +1,4 @@
-# 统一评测入口：① 金标准结果回归（6 类 × 6，含留出集）② 自纠错消融基准 ③ 报告质量评审
+# 统一评测入口：① 金标准结果回归（6 类 × 6，含留出集）② 修复循环基准 ③ 报告质量评审
 # 运行：python -m eval.run_eval [--replay]
 #   --replay  回放 eval/recordings/<name>.json（默认 scripted.json）的录制结果，
 #             用于「真实模型录制 → 离线回放」：录制由 scripts/record_golden.py 完成。
@@ -16,7 +16,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 import config
 from runtime import loop
-from eval import repair_bench, judge, truths
+from eval import repair_bench, judge, truths, selfcheck_bench
 from llm.client import LLM
 
 _GOLDEN = pathlib.Path(__file__).parent / "golden.json"
@@ -198,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
     g = _run_golden(llm, recordings, judge_llm=_judge_llm(replay, llm))
 
     print("=" * 56)
-    print("② 自纠错消融基准（单步不重试 vs 读错误重试）")
+    print("② 修复循环基准（循环能否读错误后继续、能否按 max_steps 终止）")
     print("=" * 56)
     rb = repair_bench.run_bench()
     print(f"{'用例':<18}{'类型':<12}{'单步':<6}{'自纠错':<6}{'步数'}")
@@ -208,8 +208,10 @@ def main(argv: list[str] | None = None) -> int:
     print("\n按故障类型：")
     for kind, k in sorted(rb["by_kind"].items()):
         print(f"  {kind:<12} 单步 {k['baseline']}/{k['n']}  自纠错 {k['repair']}/{k['n']}")
-    print(f"\n单步成功率 {rb['baseline_rate']:.1f}% → 自纠错 {rb['repair_rate']:.1f}%"
-          f"（+{rb['improvement']:.1f}pt，平均 {rb['avg_repair_steps']:.1f} 步修复）\n")
+    print(f"\n单步 {rb['baseline_rate']:.1f}% → 读错重试 {rb['repair_rate']:.1f}%"
+          f"（平均 {rb['avg_repair_steps']:.1f} 步）")
+    print("注：attempts 为预先写好的 SQL 序列，数字是构造值，只证明循环终止与重试生效，"
+          "不作为自纠错能力指标；能力度量见 python -m eval.selfcheck_bench\n")
 
     print("=" * 56)
     print("③ 报告质量评审（逐份报告，规则/LLM 分榜）")
@@ -238,12 +240,16 @@ def main(argv: list[str] | None = None) -> int:
     print(f"评审模式分布：{g['by_mode']}\n")
 
     print("=" * 56)
+    # 门禁不再用构造值（repair_bench 的 improvement 只证明循环能重试）。
+    # 改用确定性断言：语义变异必须全部检出、正确查询零误报。
+    det = selfcheck_bench.detect(selfcheck_bench._ctx())
     ok_all = (g["passed"] == g["total"] and min(scores, default=0) >= 4
-              and rb["improvement"] > 0)
+              and det["recall"] == det["n"] and det["fp"] == 0)
     hold = g["by_split"].get("holdout", [0, 0])
     print(f"总评：{'PASS' if ok_all else 'FAIL'} | "
           f"金标准 {g['passed']}/{g['total']}（留出 {hold[0]}/{hold[1]}） | "
-          f"自纠错+{rb['improvement']:.1f}pt（{rb['n']} 例） | 质量均值 {mean:.2f}/5")
+          f"语义错检出 {det['recall']}/{det['n']}（误报 {det['fp']}/{det['ctrl']}） | "
+          f"质量均值 {mean:.2f}/5")
     return 0 if ok_all else 1
 
 
