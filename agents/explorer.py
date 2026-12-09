@@ -99,9 +99,10 @@ def _db_span(tenant_id: str) -> tuple[int, str, str]:
 
 
 def investigate(sub: dict, schema: str, skill: dict | None, llm=None, verbose: bool = True,
-                tenant_id: str = "demo") -> dict:
+                tenant_id: str = "demo", sem: str = "", ctx: dict | None = None) -> dict:
+    """sem 为语义层口径块（与本技能正文一起注入），ctx 为断言用的基准快照。"""
     name = sub["skill"]
-    guide = skill["body"] if skill else ""
+    guide = "\n\n".join(x for x in (sem, skill["body"] if skill else "") if x)
     online = llm is not None and getattr(llm, "online", False)
     degraded = False
     coverage_fixed = False

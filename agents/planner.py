@@ -16,10 +16,15 @@ _PLAN_SYS = """你是数据分析规划器。把用户问题拆成有序子问�
 """
 
 
-def plan(question: str, schema: str, llm=None, verbose: bool = True) -> list:
+def plan(question: str, schema: str, llm=None, verbose: bool = True,
+         context: str = "") -> list:
+    """拆解问题并映射技能。context 为语义层口径块，用于消除指标歧义。"""
     if llm is not None and getattr(llm, "online", False):
         try:
-            txt = llm.chat(_PLAN_SYS, f"问题：{question}\n表结构：\n{schema}")
+            user = f"问题：{question}\n表结构：\n{schema}"
+            if context:
+                user += f"\n\n{context}"
+            txt = llm.chat(_PLAN_SYS, user)
             subs = _normalize(extract_json(txt))
             if subs:
                 return subs

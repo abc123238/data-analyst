@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "dataset": "retail",
+  "description": "业务指标的唯一真值源。生成 SQL 前注入提示词，结果校验时按同一份定义算基准——口径只在这里定义一次。",
+
+  "time_window": {
+    "column": "orders.order_date",
+    "default": "all",
+    "rules": [
+      "问题未明确限定时间范围时，必须覆盖全部数据跨度，不得自行加日期下界",
+      "即使限定年份，也不得再加 LIMIT 截断序列",
+      "月度趋势必须按月连续聚合成行，不能只取最近若干个月"
+    ]
+  },
+
+  "metrics": {
+    "revenue": {
+      "label": "营收",
+      "synonyms": ["营收", "收入", "销售额", "营业额", "GMV", "流水", "卖了多少钱"],
+      "definition": "SUM(orders.amount)",
+      "filters": ["orders.status = 'completed'"],
+      "unit": "CNY",
+      "additive": true,
+      "note": "所有维度拆分后的营收合计必须回到这个总量"
+    },
+    "order_count": {
+      "label": "订单数",
+      "synonyms": ["订单数", "单量", "多少单", "成交笔数"],
+      "definition": "COUNT(*)",
+      "filters": ["orders.status = 'completed'"],
+      "unit": "orders",
+      "additive": true
+    },
+    "aov": {
+      "label": "客单价",
+      "synonyms": ["客单价", "平均订单金额", "单均"],
+      "definition": "revenue / order_count",
+      "derived_from": ["revenue", "order_count"],
+      "unit": "CNY",
+      "additive": false
+    }
+  },
+
+  "dimensions": {
+    "month": {
+      "label": "月",
+      "expression": "substr(orders.order_date, 1, 7)",
+      "granularity": "month",
+      "sort": "asc"
+    },
+    "category": {
+      "label": "品类",
+      "column": "products.category",
+      "join_path": "orders -> order_items -> products",
+      "revenue_expression": "SUM(order_items.quantity * order_items.unit_price)",
+      "note": "品类维度必须用明细金额；SUM(orders.amount) 会按明细行数翻倍"
+    },
+    "region": {
+      "label": "区域",
+      "column": "customers.region",
+      "join_path": "orders -> customers"
+    }
+  },
+
+  "joins": [
+    {
+      "path": "orders -> customers",
+      "on": "orders.customer_id = customers.customer_id",
+      "cardinality": "many_to_one",
+      "safe_to_aggregate": true
+    },
+    {
+      "path": "orders -> order_items",
+      "on": "orders.order_id = order_items.order_id",
+      "cardinality": "one_to_many",
+      "safe_to_aggregate": false,
+      "warning": "一个订单对应多行明细，直接 SUM(orders.amount) 会按明细行数翻倍；金额聚合应先在 orders 粒度完成再 join"
+    },
+    {
+      "path": "order_items -> products",
+      "on": "order_items.product_id = products.product_id",
+      "cardinality": "many_to_one",
+      "safe_to_aggregate": true
+    }
+  ],
+
+  "sample_values": {
+    "orders.status": ["completed", "refunded"],
+    "customers.region": ["华东", "华北", "华南", "西部"],
+    "products.category": ["数码", "家居", "服饰", "食品"]
+  },
+
+  "invariants": [
+    {
+      "code": "revenue_conserved",
+      "description": "任一维度分组后的营收合计必须等于总营收",
+      "tolerance": 0.005
+    },
+    {
+      "code": "count_conserved",
+      "description": "概览订单数必须等于完成订单总数",
+      "tolerance": 0
+    }
+  ]
+}

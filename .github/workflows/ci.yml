@@ -21,6 +21,7 @@ jobs:
         run: |
           python -m agents.selftest_fault
           python -m agents.selftest_repair
+          python -m semantics.selftest
           python -m telemetry.selftest
           python -m sandbox.selftest_backend
           python -m api.selftest_api

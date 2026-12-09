@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from telemetry.otel import span, incr, observe
 from hitl.gate import require_approval
 from agents import planner, explorer, reporter
+from semantics import loader as metrics
 from skills import loader
 from storage.factory import get_dataset_store
 
@@ -43,7 +44,7 @@ def run(question: str, llm=None, auto_approve: bool = False, verbose: bool = Tru
                        "sub_question": p["sub_question"]})
             try:
                 f = explorer.investigate(p, schema, sk, llm, verbose=verbose,
-                                         tenant_id=tenant_id)
+                                         tenant_id=tenant_id, sem=sem_text, ctx=truth)
             except Exception as e:
                 # 单个子问题失败不应拖垮整体：降级为空结论，继续其它维度
                 log(f"  [{p['skill']}] 探查失败，降级为空结论：{e}")
@@ -61,8 +62,13 @@ def run(question: str, llm=None, auto_approve: bool = False, verbose: bool = Tru
     with span("pipeline", question=question, tenant_id=tenant_id):
         schema = get_dataset_store().schema_summary(tenant_id=tenant_id)
 
+        # 语义层：口径只在这里定义一次，生成与校验共用同一份定义
+        with span("semantics"):
+            truth = metrics.truth_context(tenant_id)
+            sem_text = metrics.prompt_block(truth.get("span"))
+
         with span("planner"):
-            plan = planner.plan(question, schema, llm, verbose=verbose)
+            plan = planner.plan(question, schema, llm, verbose=verbose, context=sem_text)
         log(f"规划出 {len(plan)} 个子问题：")
         for p in plan:
             log(f"  - [{p['skill']}] {p['sub_question']}")
