@@ -26,6 +26,7 @@ main.py                    CLI 入口
 
 横切：config.py（路径）、llm/client.py（模型）、telemetry/otel.py（可观测）
 技能：skills/loader.py + 各技能的 SKILL.md（渐进加载）
+语义：semantics/metrics.json + loader.py（指标口径唯一真值源）
 ```
 
 请求路径可以记成一条线：
@@ -33,9 +34,11 @@ main.py                    CLI 入口
 ```text
 CLI / HTTP
   → runtime.loop.run
-      → planner.plan                 拆子问题
+      → semantics.truth_context        取口径基准（总量 / 跨度）
+      → planner.plan                 拆子问题（注入口径块）
       → for 每个子问题: explorer.investigate
               → react.run_react       loop( policy → tool → observation )
+              → verify.check         结果断言失败 → 定向重写 → 复查 → 模板兜底
       → hitl.require_approval        发布前确认
       → reporter.compose             汇总 + 沙箱绘图 + 落盘
   → 报告(.md) + 图表(.svg) + 轨迹(.jsonl) + 指标(metrics.json)
@@ -49,10 +52,25 @@ CLI / HTTP
 | --- | --- | --- | --- |
 | 入口 | 解析参数、装配依赖 | `main.py` | 不做业务逻辑 |
 | 编排 | 串起一次分析的生命周期 | `runtime/loop.py` | 只编排，不含具体算法 |
+| 语义 | 指标口径、维度、join 规则、枚举值 | `semantics/` | 生成与校验共用同一份定义 |
 | 智能体 | 规划 / 探查 / 汇总 | `agents/` | 无状态函数，便于单测 |
 | 工具 | 实际「做事」：查库、跑代码 | `tools/` | 统一返回 `{ok,...}` |
 | 隔离 | 执行不可信代码 | `sandbox/` | 可插拔；demo 自动降级，企业模式 fail-closed |
 | 横切 | 模型、配置、可观测 | `llm/`、`config.py`、`telemetry/` | 不反向依赖业务层 |
+
+### 为什么单独有「语义层」
+
+自然语言问「营收」，模型可以理解成含税/不含税、含退款/不含退款、本月/全量。这些歧义不解决，模型写得再通顺也是错的——**准确率的主要来源是把自由度收窄，而不是让模型更聪明**。
+
+`semantics/metrics.json` 把三件事写死：
+
+1. **指标定义**：`营收 = SUM(orders.amount) WHERE status='completed'`，同义词、单位、是否可加
+2. **维度与 join**：品类必须走 `orders → order_items → products` 且用明细金额，否则一对多会按行数翻倍
+3. **时间窗**：默认全量，明确禁止自行加日期下界或 LIMIT 截断
+
+同一份定义有两个消费者：`prompt_block()` 注入提示词约束生成，`truth_context()` 提供总量与跨度供结果断言使用。**生成与校验不共用一份定义，就一定会漂移。**
+
+企业落地时这一层通常由数据团队用 YAML/LookML 维护，本项目用 JSON 保持零依赖。
 
 ---
 
