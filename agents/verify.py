@@ -57,7 +57,7 @@ def check(skill: str, rows: list, ctx: dict, question: str = "") -> list:
 
     if skill == "revenue-trend":
         months = (ctx.get("span") or (0, "", ""))[0]
-        if _short(question, rows, ctx.get("span")):
+        if coverage_short(question, rows, ctx.get("span")):
             out.append({"code": "coverage_short",
                         "detail": f"仅 {len(rows)} 个月，数据覆盖 {months} 个月",
                         "hint": "不要额外加日期下界或 LIMIT，按全量月份聚合"})
@@ -81,8 +81,11 @@ def _deviation(ratio: float, sub: float, total: float) -> dict:
             "hint": "合计偏低：口径被收窄，检查是否多加了过滤条件"}
 
 
-def _short(question: str, rows: list, span) -> bool:
-    """趋势行数是否少于「问题时间范围 ∩ 数据跨度」应有的月份数。"""
+def coverage_short(question: str, rows: list, span) -> bool:
+    """趋势行数是否少于「问题时间范围 ∩ 数据跨度」应有的月份数。
+
+    纯函数，不依赖 SQL 写法——模型换个日期过滤写法也绕不过去。
+    """
     if not span:
         return False
     months, lo, hi = span

@@ -51,7 +51,8 @@ def run(question: str, llm=None, auto_approve: bool = False, verbose: bool = Tru
                 incr("explorer_failures_total", 1, skill=p["skill"])
                 f = {"sub_question": p["sub_question"], "skill": p["skill"], "sql": None,
                      "columns": [], "rows": [], "summary": f"探查失败：{e}",
-                     "steps": 0, "stopped": "error", "degraded": True}
+                     "steps": 0, "stopped": "error", "degraded": True,
+                     "repair_mode": "failed"}
             tag = " [降级]" if f.get("degraded") else ""
             log(f"  [{p['skill']}] 完成，agent {f['steps']} 步（{f['stopped']}）{tag}")
             safe_emit({"type": "subagent_done", "skill": p["skill"], "rows": len(f["rows"]),

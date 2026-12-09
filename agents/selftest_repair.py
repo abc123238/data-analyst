@@ -98,6 +98,56 @@ def _coverage_case() -> tuple[bool, str]:
                 f"显式年份保留={kept}，范围外年份跳过={ignored}，跨年按跨度={spanned}")
 
 
+class _RewritableLLM:
+    """假模型：具备 chat（定向重写）能力，用于验证 repaired 分支确实由模型改对。
+
+    它与 _SloppyScopeLLM 同样先给漏过滤的 SQL，区别是重写时改用 ON 连接而非
+    USING——据此可以确认最终 SQL 来自重写，而不是技能模板兜底。
+    """
+
+    online = True
+
+    def __init__(self):
+        self.calls = 0
+        self.rewrites = 0
+
+    def chat_multi(self, msgs):
+        self.calls += 1
+        if self.calls == 1:
+            return json.dumps({"thought": "按区域汇总", "action": "run_sql", "input": {"sql": (
+                "SELECT c.region AS region, ROUND(SUM(o.amount),2) AS revenue "
+                "FROM orders o JOIN customers c USING(customer_id) "
+                "GROUP BY c.region ORDER BY revenue DESC")}}, ensure_ascii=False)
+        return json.dumps({"thought": "拿到数据", "action": "final",
+                           "input": {"answer": "ok"}}, ensure_ascii=False)
+
+    def chat(self, system, user, **kw):
+        self.rewrites += 1
+        return json.dumps({"sql": (
+            "SELECT c.region AS region, ROUND(SUM(o.amount),2) AS revenue "
+            "FROM orders o JOIN customers c ON o.customer_id = c.customer_id "
+            "WHERE o.status = 'completed' GROUP BY c.region ORDER BY revenue DESC")},
+            ensure_ascii=False)
+
+
+def _repaired_case() -> tuple[bool, str]:
+    """定向重写：断言发现问题后，由模型照偏差改对，且记账为 repaired 而非 fellback。"""
+    truth = truths.build()["regions"]
+    llm = _RewritableLLM()
+    finding = explorer.investigate(
+        {"sub_question": "哪个地区贡献营收最高", "skill": "region-analysis"},
+        schema="orders(order_id, customer_id, amount, status)",
+        skill=loader.load("region-analysis"), llm=llm, verbose=False)
+    rows = {r["region"]: r["revenue"] for r in finding["rows"]}
+    sql = finding["sql"] or ""
+    ok = (finding["repair_mode"] == "repaired" and llm.rewrites >= 1
+          and "completed" in sql and "USING" not in sql        # 不是模板兜底
+          and all(abs(rows.get(k, -1) - v) < 1.0 for k, v in truth.items()))
+    return ok, (f"mode={finding['repair_mode']}，重写 {llm.rewrites} 次，"
+                f"SQL 含 completed={('completed' in sql)}，非模板={'USING' not in sql}，"
+                f"与真值一致={all(abs(rows.get(k, -1) - v) < 1.0 for k, v in truth.items())}")
+
+
 def main() -> int:
     tools = {"run_sql": toolkit.run_sql}
     bad = "SELECT no_such_column FROM orders"                       # 故意错误列名
@@ -121,7 +171,11 @@ def main() -> int:
     scope_ok, scope_msg = _scope_case()
     print(f"口径校验：{scope_msg}")
     print(f"口径修正：{'PASS' if scope_ok else 'FAIL'}")
-    return 0 if (ok and cov_ok and scope_ok) else 1
+
+    rep_ok, rep_msg = _repaired_case()
+    print(f"定向重写：{rep_msg}")
+    print(f"定向重写：{'PASS' if rep_ok else 'FAIL'}")
+    return 0 if (ok and cov_ok and scope_ok and rep_ok) else 1
 
 
 if __name__ == "__main__":

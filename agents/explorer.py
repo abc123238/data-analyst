@@ -1,13 +1,10 @@
 # 探查子智能体：每个子问题跑一个独立的 tool-calling 循环（上下文隔离）。
 # 容错：在线 LLM 未产出有效数据时，自动降级到确定性模板策略，保证报告不空。
-# 另有「覆盖率校验」：趋势类结果被模型擅自加日期过滤收窄时，补查全量月份。
+# 修复闭环：结果断言发现语义错 → 带偏差定位定向重写 → 复查 → 仍不自洽才按模板兜底。
+#   「重写」与「兜底」分开记账（repair_mode），否则模板会把自纠错率伪装成 100%。
 import re
 
-from agents import toolkit, react
-
-_YEAR = re.compile(r"(20\d{2})")
-_COMPLETED = re.compile(r"status\s*=\s*'?completed'?", re.I)
-_ORDERS_TBL = re.compile(r"\borders\b", re.I)
+from agents import toolkit, react, verify
 
 # 技能 → 兜底 SQL 模板（离线运行与在线失败回退时使用）
 _SKILL_SQL = {
@@ -48,31 +45,65 @@ def _bound_tools(tenant_id: str) -> dict:
 
 
 def trend_truncated(question: str, rows: list, span: tuple[int, str, str]) -> bool:
-    """纯函数：趋势结果是否短于「问题里那个时间范围」应有的月份数。
+    """兼容入口：趋势覆盖判定已收敛到 verify.coverage_short，避免两套实现漂移。"""
+    return verify.coverage_short(question, rows, span)
 
-    预期行数由问题提到的年份与数据实际覆盖年份取交集算出，不依赖模型怎么写 SQL：
-    「2025 年的趋势」预期 12 行，「近两年」预期全量，「2024 年以来」至少覆盖 2024 全年。
+
+_REWRITE_SYS = '你是 SQL 修复器。只输出 JSON：{"sql":"..."}，不要任何解释。'
+
+
+def _check(skill: str, rows: list, ctx: dict, question: str) -> list:
+    """结果断言；校验器自身异常不得影响主流程，按「无问题」处理。"""
+    try:
+        return verify.check(skill, rows, ctx, question)
+    except Exception:
+        return []
+
+
+def _rewrite(sub: dict, schema: str, guide: str, tools: dict, llm,
+             prev_sql: str | None, rows: list, issues: list):
+    """带偏差定位让模型重写一次；返回 (res, rows, cols, sql, err) 或 None。
+
+    只做一次、只给偏差方向——研究结论是模型能修但诊断不了，
+    所以诊断由 verify 负责，模型只负责照定位改。
     """
-    months, lo, hi = span
-    if not rows or months <= 0:
-        return False
-    years = sorted({int(y) for y in _YEAR.findall(question or "")})
-    if years:
-        start = max(years[0], int(lo[:4]))
-        end = min(years[-1], int(hi[:4]))
-        if end < start:
-            return False                  # 问的年份不在数据范围内，不该拿全量去顶
-        expected = min(months, (end - start + 1) * 12)
-    else:
-        expected = months
-    return len(rows) < expected
+    chat = getattr(llm, "chat", None)
+    if chat is None or not prev_sql:
+        return None                      # 假模型/无上一版 SQL 时跳过，走模板兜底
+    hints = "；".join(i["hint"] for i in issues)
+    user = f"问题：{sub['sub_question']}\n\n表结构：\n{schema}\n\n"
+    if guide:
+        user += f"口径要求：\n{guide}\n\n"
+    user += (f"上一版 SQL：\n{prev_sql}\n\n实际返回（前 2 行）：{rows[:2]}\n\n"
+             f"自检不通过：{hints}\n\n请改写为能正确回答该问题的只读 SQL。")
+    try:
+        text = chat(_REWRITE_SYS, user, temperature=0.0)
+    except Exception:
+        return None
+    obj = react.extract_json(text or "") or {}
+    sql = str(obj.get("sql") or "").strip() if isinstance(obj, dict) else ""
+    if not sql:
+        return None
+    obs = tools["run_sql"](sql)
+    if not obs.get("ok"):
+        return None
+    res = {"steps": [], "final": {"answer": "rewritten"},
+           "stopped": "rewritten", "step_count": 1}
+    return res, obs.get("rows") or [], obs.get("columns") or [], sql, None
 
 
-def missing_completed_filter(sql: str | None) -> bool:
-    """纯函数：查了订单表却没加 `status='completed'`，口径必定被退款/取消单污染。"""
-    if not sql or not _ORDERS_TBL.search(sql):
-        return False
-    return not _COMPLETED.search(sql)
+def _truth(tenant_id: str) -> dict:
+    """断言基准：优先取语义层快照，不可用时返回零值（断言侧会跳过守恒校验）。"""
+    try:
+        from semantics import loader as metrics
+        return metrics.truth_context(tenant_id)
+    except Exception:
+        return {"total_revenue": 0.0, "total_count": 0, "span": (0, "", "")}
+
+
+def _needs_more(issues: list) -> bool:
+    """覆盖不足时需要「更多行」的模板，而不是任意模板。"""
+    return any(i.get("code") == "coverage_short" for i in issues)
 
 
 def _rerun_template(sub, name, schema, guide, tools, min_rows: int = 0):
@@ -106,7 +137,9 @@ def investigate(sub: dict, schema: str, skill: dict | None, llm=None, verbose: b
     online = llm is not None and getattr(llm, "online", False)
     degraded = False
     coverage_fixed = False
+    repair_mode = "none"
     tools = _bound_tools(tenant_id)
+    ctx = ctx if ctx is not None else _truth(tenant_id)
 
     if name != "overview" and online:
         res, rows, cols, used_sql, err = _run(sub, schema, guide, tools,
@@ -118,21 +151,27 @@ def investigate(sub: dict, schema: str, skill: dict | None, llm=None, verbose: b
             degraded = True
             res, rows, cols, used_sql, err = _run(sub, schema, guide, tools,
                                                   react.ScriptedPolicy(_SKILL_SQL.get(name)), verbose)
-        reason, need_longer = None, False
-        if name == "revenue-trend" and trend_truncated(
-                sub["sub_question"], rows, _db_span(tenant_id)):
-            reason, need_longer = f"趋势仅 {len(rows)} 个月，序列被截断", True
-        elif missing_completed_filter(used_sql):
-            reason = "SQL 缺少 status='completed' 口径"
-        if reason:
-            # 用技能模板重查一次：口径与覆盖都以技能约定为准，不让下游拿错数下结论
-            fixed = _rerun_template(sub, name, schema, guide, tools, min_rows=len(rows) + 1 if need_longer else 0)
-            if fixed:
+
+        issues = _check(name, rows, ctx, sub["sub_question"])
+        if issues:
+            if verbose:
+                print("  [断言] " + "；".join(i["detail"] for i in issues))
+            # 先让模型照偏差定位改一次；改好且复查通过才算「修复」
+            got = _rewrite(sub, schema, guide, tools, llm, used_sql, rows, issues)
+            if got and not _check(name, got[1], ctx, sub["sub_question"]):
+                res, rows, cols, used_sql, err = got
+                degraded, repair_mode, coverage_fixed = True, "repaired", True
                 if verbose:
-                    print(f"  [口径/覆盖修正] {reason} → 按技能模板重查 {len(fixed[1])} 行")
-                res, rows, cols, used_sql, err = fixed
-                degraded = True
-                coverage_fixed = True
+                    print(f"  [定向重写] 已修正，{len(rows)} 行")
+            else:
+                # 重写失败或仍不自洽 → 按技能模板兜底（记 fellback，不算模型修复）
+                fixed = _rerun_template(sub, name, schema, guide, tools,
+                                        min_rows=len(rows) + 1 if _needs_more(issues) else 0)
+                if fixed:
+                    res, rows, cols, used_sql, err = fixed
+                    degraded, repair_mode, coverage_fixed = True, "fellback", True
+                    if verbose:
+                        print(f"  [模板兜底] {issues[0]['code']} → 按技能口径重查 {len(rows)} 行")
     else:
         res, rows, cols, used_sql, err = _run(sub, schema, guide, tools,
                                               react.ScriptedPolicy(_SKILL_SQL.get(name)), verbose)
@@ -160,7 +199,7 @@ def investigate(sub: dict, schema: str, skill: dict | None, llm=None, verbose: b
         "sub_question": sub["sub_question"], "skill": name, "sql": used_sql,
         "columns": cols, "rows": rows, "summary": summary,
         "steps": res["step_count"], "stopped": res["stopped"], "degraded": degraded,
-        "coverage_fixed": coverage_fixed,
+        "coverage_fixed": coverage_fixed, "repair_mode": repair_mode,
     }
 
 
