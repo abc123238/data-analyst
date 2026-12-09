@@ -1,10 +1,12 @@
 # 生成演示用零售数据库（纯标准库，固定随机种子，结果可复现，无需联网下载）
 import sqlite3, random, pathlib, datetime as dt
 
-DB = pathlib.Path(__file__).with_name("analytics.db")
+import config
 
 
 def build():
+    DB = config.analytics_path()      # 动态路径：尊重 config.DATA（含 selftest monkeypatch）
+    DB.parent.mkdir(parents=True, exist_ok=True)
     if DB.exists():
         DB.unlink()
     rnd = random.Random(20261130)  # 固定种子，保证每次数据一致，评测可回归

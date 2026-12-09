@@ -1,0 +1,4831 @@
+{
+ "meta": {
+  "policy": "scripted",
+  "model": null,
+  "created_at": "2026-12-09T11:21:56",
+  "n_recorded": 36,
+  "n_questions": 36
+ },
+ "results": {
+  "近两年整体营收和订单情况如何": {
+   "question": "近两年整体营收和订单情况如何",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112120_f34a7831.md",
+   "charts": [
+    "report_20261209_112120_f34a7831_revenue-trend.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 近两年整体营收和订单情况如何\n\n生成时间：20261209_112120\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112120_f34a7831_revenue-trend.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112120_f34a7831.md"
+  },
+  "公司整体经营概况": {
+   "question": "公司整体经营概况",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112120_b90e0e6f.md",
+   "charts": [
+    "report_20261209_112120_b90e0e6f_revenue-trend.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 公司整体经营概况\n\n生成时间：20261209_112120\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112120_b90e0e6f_revenue-trend.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112120_b90e0e6f.md"
+  },
+  "整体业绩怎样": {
+   "question": "整体业绩怎样",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112121_0bb4f102.md",
+   "charts": [
+    "report_20261209_112121_0bb4f102_revenue-trend.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 整体业绩怎样\n\n生成时间：20261209_112121\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112121_0bb4f102_revenue-trend.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112121_0bb4f102.md"
+  },
+  "公司的完成订单数、总营收和客单价分别是多少": {
+   "question": "公司的完成订单数、总营收和客单价分别是多少",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112122_ca365ea9.md",
+   "charts": [
+    "report_20261209_112122_ca365ea9_revenue-trend.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 公司的完成订单数、总营收和客单价分别是多少\n\n生成时间：20261209_112122\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112122_ca365ea9_revenue-trend.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112122_ca365ea9.md"
+  },
+  "帮我算一下累计卖了多少钱、多少单": {
+   "question": "帮我算一下累计卖了多少钱、多少单",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112123_34a68720.md",
+   "charts": [
+    "report_20261209_112123_34a68720_revenue-trend.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 帮我算一下累计卖了多少钱、多少单\n\n生成时间：20261209_112123\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112123_34a68720_revenue-trend.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112123_34a68720.md"
+  },
+  "经营大盘概况": {
+   "question": "经营大盘概况",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112123_02eda66f.md",
+   "charts": [
+    "report_20261209_112123_02eda66f_revenue-trend.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 经营大盘概况\n\n生成时间：20261209_112123\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112123_02eda66f_revenue-trend.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112123_02eda66f.md"
+  },
+  "看看月度营收趋势": {
+   "question": "看看月度营收趋势",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112124_1ae6a56c.md",
+   "charts": [
+    "report_20261209_112124_1ae6a56c_revenue-trend.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 看看月度营收趋势\n\n生成时间：20261209_112124\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112124_1ae6a56c_revenue-trend.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112124_1ae6a56c.md"
+  },
+  "近两年营收增长情况": {
+   "question": "近两年营收增长情况",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112125_9b3f294e.md",
+   "charts": [
+    "report_20261209_112125_9b3f294e_revenue-trend.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 近两年营收增长情况\n\n生成时间：20261209_112125\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112125_9b3f294e_revenue-trend.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112125_9b3f294e.md"
+  },
+  "营收的同比环比变化": {
+   "question": "营收的同比环比变化",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112126_cce6f45d.md",
+   "charts": [
+    "report_20261209_112126_cce6f45d_revenue-trend.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 营收的同比环比变化\n\n生成时间：20261209_112126\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112126_cce6f45d_revenue-trend.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112126_cce6f45d.md"
+  },
+  "每个月收入的变化曲线": {
+   "question": "每个月收入的变化曲线",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112126_7b2b8295.md",
+   "charts": [
+    "report_20261209_112126_7b2b8295_revenue-trend.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 每个月收入的变化曲线\n\n生成时间：20261209_112126\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112126_7b2b8295_revenue-trend.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112126_7b2b8295.md"
+  },
+  "2024 到 2025 的月度营业额走势": {
+   "question": "2024 到 2025 的月度营业额走势",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112127_cd52ce89.md",
+   "charts": [
+    "report_20261209_112127_cd52ce89_revenue-trend.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 2024 到 2025 的月度营业额走势\n\n生成时间：20261209_112127\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112127_cd52ce89_revenue-trend.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112127_cd52ce89.md"
+  },
+  "哪个月的营收最高": {
+   "question": "哪个月的营收最高",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112128_c82d4db9.md",
+   "charts": [
+    "report_20261209_112128_c82d4db9_revenue-trend.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 哪个月的营收最高\n\n生成时间：20261209_112128\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112128_c82d4db9_revenue-trend.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112128_c82d4db9.md"
+  },
+  "各品类销售占比怎么样": {
+   "question": "各品类销售占比怎么样",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各品类销售额及占比",
+     "skill": "category-breakdown",
+     "sql": "SELECT p.category AS category, ROUND(SUM(oi.quantity*oi.unit_price),2) AS revenue FROM order_items oi JOIN products p USING(product_id) JOIN orders o USING(order_id) WHERE o.status='completed' GROUP BY p.category ORDER BY revenue DESC",
+     "columns": [
+      "category",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "category": "数码",
+       "revenue": 2636000.7
+      },
+      {
+       "category": "家居",
+       "revenue": 541894.87
+      },
+      {
+       "category": "服饰",
+       "revenue": 225461.39
+      },
+      {
+       "category": "食品",
+       "revenue": 72728.04
+      }
+     ],
+     "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112129_574a41e2.md",
+   "charts": [
+    "report_20261209_112129_574a41e2_category-breakdown.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 各品类销售占比怎么样\n\n生成时间：20261209_112129\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112129_574a41e2_category-breakdown.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112129_574a41e2.md"
+  },
+  "各商品分类的销售额": {
+   "question": "各商品分类的销售额",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各品类销售额及占比",
+     "skill": "category-breakdown",
+     "sql": "SELECT p.category AS category, ROUND(SUM(oi.quantity*oi.unit_price),2) AS revenue FROM order_items oi JOIN products p USING(product_id) JOIN orders o USING(order_id) WHERE o.status='completed' GROUP BY p.category ORDER BY revenue DESC",
+     "columns": [
+      "category",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "category": "数码",
+       "revenue": 2636000.7
+      },
+      {
+       "category": "家居",
+       "revenue": 541894.87
+      },
+      {
+       "category": "服饰",
+       "revenue": 225461.39
+      },
+      {
+       "category": "食品",
+       "revenue": 72728.04
+      }
+     ],
+     "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112129_92b05c2b.md",
+   "charts": [
+    "report_20261209_112129_92b05c2b_category-breakdown.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 各商品分类的销售额\n\n生成时间：20261209_112129\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112129_92b05c2b_category-breakdown.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112129_92b05c2b.md"
+  },
+  "品类结构分析": {
+   "question": "品类结构分析",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各品类销售额及占比",
+     "skill": "category-breakdown",
+     "sql": "SELECT p.category AS category, ROUND(SUM(oi.quantity*oi.unit_price),2) AS revenue FROM order_items oi JOIN products p USING(product_id) JOIN orders o USING(order_id) WHERE o.status='completed' GROUP BY p.category ORDER BY revenue DESC",
+     "columns": [
+      "category",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "category": "数码",
+       "revenue": 2636000.7
+      },
+      {
+       "category": "家居",
+       "revenue": 541894.87
+      },
+      {
+       "category": "服饰",
+       "revenue": 225461.39
+      },
+      {
+       "category": "食品",
+       "revenue": 72728.04
+      }
+     ],
+     "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112130_98bad00a.md",
+   "charts": [
+    "report_20261209_112130_98bad00a_category-breakdown.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 品类结构分析\n\n生成时间：20261209_112130\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112130_98bad00a_category-breakdown.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112130_98bad00a.md"
+  },
+  "商品品类里哪个最畅销": {
+   "question": "商品品类里哪个最畅销",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各品类销售额及占比",
+     "skill": "category-breakdown",
+     "sql": "SELECT p.category AS category, ROUND(SUM(oi.quantity*oi.unit_price),2) AS revenue FROM order_items oi JOIN products p USING(product_id) JOIN orders o USING(order_id) WHERE o.status='completed' GROUP BY p.category ORDER BY revenue DESC",
+     "columns": [
+      "category",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "category": "数码",
+       "revenue": 2636000.7
+      },
+      {
+       "category": "家居",
+       "revenue": 541894.87
+      },
+      {
+       "category": "服饰",
+       "revenue": 225461.39
+      },
+      {
+       "category": "食品",
+       "revenue": 72728.04
+      }
+     ],
+     "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112131_5180cfab.md",
+   "charts": [
+    "report_20261209_112131_5180cfab_category-breakdown.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 商品品类里哪个最畅销\n\n生成时间：20261209_112131\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112131_5180cfab_category-breakdown.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112131_5180cfab.md"
+  },
+  "各品类贡献的营收结构如何": {
+   "question": "各品类贡献的营收结构如何",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各品类销售额及占比",
+     "skill": "category-breakdown",
+     "sql": "SELECT p.category AS category, ROUND(SUM(oi.quantity*oi.unit_price),2) AS revenue FROM order_items oi JOIN products p USING(product_id) JOIN orders o USING(order_id) WHERE o.status='completed' GROUP BY p.category ORDER BY revenue DESC",
+     "columns": [
+      "category",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "category": "数码",
+       "revenue": 2636000.7
+      },
+      {
+       "category": "家居",
+       "revenue": 541894.87
+      },
+      {
+       "category": "服饰",
+       "revenue": 225461.39
+      },
+      {
+       "category": "食品",
+       "revenue": 72728.04
+      }
+     ],
+     "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112131_788916e7.md",
+   "charts": [
+    "report_20261209_112131_788916e7_revenue-trend.svg",
+    "report_20261209_112131_788916e7_category-breakdown.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 各品类贡献的营收结构如何\n\n生成时间：20261209_112131\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112131_788916e7_revenue-trend.svg)\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112131_788916e7_category-breakdown.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112131_788916e7.md"
+  },
+  "数码、家居这些分类的销售占比": {
+   "question": "数码、家居这些分类的销售占比",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各品类销售额及占比",
+     "skill": "category-breakdown",
+     "sql": "SELECT p.category AS category, ROUND(SUM(oi.quantity*oi.unit_price),2) AS revenue FROM order_items oi JOIN products p USING(product_id) JOIN orders o USING(order_id) WHERE o.status='completed' GROUP BY p.category ORDER BY revenue DESC",
+     "columns": [
+      "category",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "category": "数码",
+       "revenue": 2636000.7
+      },
+      {
+       "category": "家居",
+       "revenue": 541894.87
+      },
+      {
+       "category": "服饰",
+       "revenue": 225461.39
+      },
+      {
+       "category": "食品",
+       "revenue": 72728.04
+      }
+     ],
+     "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112133_4bbd5be2.md",
+   "charts": [
+    "report_20261209_112133_4bbd5be2_category-breakdown.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 数码、家居这些分类的销售占比\n\n生成时间：20261209_112133\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112133_4bbd5be2_category-breakdown.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112133_4bbd5be2.md"
+  },
+  "各区域销售额分布如何": {
+   "question": "各区域销售额分布如何",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各区域销售额分布",
+     "skill": "region-analysis",
+     "sql": "SELECT c.region AS region, ROUND(SUM(o.amount),2) AS revenue FROM orders o JOIN customers c USING(customer_id) WHERE o.status='completed' GROUP BY c.region ORDER BY revenue DESC",
+     "columns": [
+      "region",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "region": "华南",
+       "revenue": 984884.92
+      },
+      {
+       "region": "华北",
+       "revenue": 919677.52
+      },
+      {
+       "region": "华东",
+       "revenue": 832065.24
+      },
+      {
+       "region": "西部",
+       "revenue": 739457.32
+      }
+     ],
+     "summary": "华南 营收最高 ¥984,885，占比 28.3%",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112134_2784dafb.md",
+   "charts": [
+    "report_20261209_112134_2784dafb_region-analysis.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 各区域销售额分布如何\n\n生成时间：20261209_112134\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112134_2784dafb_region-analysis.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112134_2784dafb.md"
+  },
+  "不同地区的销售情况": {
+   "question": "不同地区的销售情况",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各区域销售额分布",
+     "skill": "region-analysis",
+     "sql": "SELECT c.region AS region, ROUND(SUM(o.amount),2) AS revenue FROM orders o JOIN customers c USING(customer_id) WHERE o.status='completed' GROUP BY c.region ORDER BY revenue DESC",
+     "columns": [
+      "region",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "region": "华南",
+       "revenue": 984884.92
+      },
+      {
+       "region": "华北",
+       "revenue": 919677.52
+      },
+      {
+       "region": "华东",
+       "revenue": 832065.24
+      },
+      {
+       "region": "西部",
+       "revenue": 739457.32
+      }
+     ],
+     "summary": "华南 营收最高 ¥984,885，占比 28.3%",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112134_366472db.md",
+   "charts": [
+    "report_20261209_112134_366472db_region-analysis.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 不同地区的销售情况\n\n生成时间：20261209_112134\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112134_366472db_region-analysis.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112134_366472db.md"
+  },
+  "按地域看销售额": {
+   "question": "按地域看销售额",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各区域销售额分布",
+     "skill": "region-analysis",
+     "sql": "SELECT c.region AS region, ROUND(SUM(o.amount),2) AS revenue FROM orders o JOIN customers c USING(customer_id) WHERE o.status='completed' GROUP BY c.region ORDER BY revenue DESC",
+     "columns": [
+      "region",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "region": "华南",
+       "revenue": 984884.92
+      },
+      {
+       "region": "华北",
+       "revenue": 919677.52
+      },
+      {
+       "region": "华东",
+       "revenue": 832065.24
+      },
+      {
+       "region": "西部",
+       "revenue": 739457.32
+      }
+     ],
+     "summary": "华南 营收最高 ¥984,885，占比 28.3%",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112135_e3bd3d5a.md",
+   "charts": [
+    "report_20261209_112135_e3bd3d5a_region-analysis.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 按地域看销售额\n\n生成时间：20261209_112135\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112135_e3bd3d5a_region-analysis.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112135_e3bd3d5a.md"
+  },
+  "华东华南华北西部的销售分布": {
+   "question": "华东华南华北西部的销售分布",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各区域销售额分布",
+     "skill": "region-analysis",
+     "sql": "SELECT c.region AS region, ROUND(SUM(o.amount),2) AS revenue FROM orders o JOIN customers c USING(customer_id) WHERE o.status='completed' GROUP BY c.region ORDER BY revenue DESC",
+     "columns": [
+      "region",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "region": "华南",
+       "revenue": 984884.92
+      },
+      {
+       "region": "华北",
+       "revenue": 919677.52
+      },
+      {
+       "region": "华东",
+       "revenue": 832065.24
+      },
+      {
+       "region": "西部",
+       "revenue": 739457.32
+      }
+     ],
+     "summary": "华南 营收最高 ¥984,885，占比 28.3%",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112136_d6758400.md",
+   "charts": [
+    "report_20261209_112136_d6758400_region-analysis.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 华东华南华北西部的销售分布\n\n生成时间：20261209_112136\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112136_d6758400_region-analysis.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112136_d6758400.md"
+  },
+  "哪个地区贡献营收最高": {
+   "question": "哪个地区贡献营收最高",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各区域销售额分布",
+     "skill": "region-analysis",
+     "sql": "SELECT c.region AS region, ROUND(SUM(o.amount),2) AS revenue FROM orders o JOIN customers c USING(customer_id) WHERE o.status='completed' GROUP BY c.region ORDER BY revenue DESC",
+     "columns": [
+      "region",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "region": "华南",
+       "revenue": 984884.92
+      },
+      {
+       "region": "华北",
+       "revenue": 919677.52
+      },
+      {
+       "region": "华东",
+       "revenue": 832065.24
+      },
+      {
+       "region": "西部",
+       "revenue": 739457.32
+      }
+     ],
+     "summary": "华南 营收最高 ¥984,885，占比 28.3%",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112137_f956c742.md",
+   "charts": [
+    "report_20261209_112137_f956c742_revenue-trend.svg",
+    "report_20261209_112137_f956c742_region-analysis.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 哪个地区贡献营收最高\n\n生成时间：20261209_112137\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112137_f956c742_revenue-trend.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112137_f956c742_region-analysis.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112137_f956c742.md"
+  },
+  "按区域拆解一下收入": {
+   "question": "按区域拆解一下收入",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各区域销售额分布",
+     "skill": "region-analysis",
+     "sql": "SELECT c.region AS region, ROUND(SUM(o.amount),2) AS revenue FROM orders o JOIN customers c USING(customer_id) WHERE o.status='completed' GROUP BY c.region ORDER BY revenue DESC",
+     "columns": [
+      "region",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "region": "华南",
+       "revenue": 984884.92
+      },
+      {
+       "region": "华北",
+       "revenue": 919677.52
+      },
+      {
+       "region": "华东",
+       "revenue": 832065.24
+      },
+      {
+       "region": "西部",
+       "revenue": 739457.32
+      }
+     ],
+     "summary": "华南 营收最高 ¥984,885，占比 28.3%",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112138_8238ee31.md",
+   "charts": [
+    "report_20261209_112138_8238ee31_revenue-trend.svg",
+    "report_20261209_112138_8238ee31_region-analysis.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 按区域拆解一下收入\n\n生成时间：20261209_112138\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112138_8238ee31_revenue-trend.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112138_8238ee31_region-analysis.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112138_8238ee31.md"
+  },
+  "近两年营收趋势和各品类占比怎么样": {
+   "question": "近两年营收趋势和各品类占比怎么样",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各品类销售额及占比",
+     "skill": "category-breakdown",
+     "sql": "SELECT p.category AS category, ROUND(SUM(oi.quantity*oi.unit_price),2) AS revenue FROM order_items oi JOIN products p USING(product_id) JOIN orders o USING(order_id) WHERE o.status='completed' GROUP BY p.category ORDER BY revenue DESC",
+     "columns": [
+      "category",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "category": "数码",
+       "revenue": 2636000.7
+      },
+      {
+       "category": "家居",
+       "revenue": 541894.87
+      },
+      {
+       "category": "服饰",
+       "revenue": 225461.39
+      },
+      {
+       "category": "食品",
+       "revenue": 72728.04
+      }
+     ],
+     "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112139_b80e1a25.md",
+   "charts": [
+    "report_20261209_112139_b80e1a25_revenue-trend.svg",
+    "report_20261209_112139_b80e1a25_category-breakdown.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 近两年营收趋势和各品类占比怎么样\n\n生成时间：20261209_112139\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112139_b80e1a25_revenue-trend.svg)\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112139_b80e1a25_category-breakdown.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112139_b80e1a25.md"
+  },
+  "各区域销售额和品类结构": {
+   "question": "各区域销售额和品类结构",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各品类销售额及占比",
+     "skill": "category-breakdown",
+     "sql": "SELECT p.category AS category, ROUND(SUM(oi.quantity*oi.unit_price),2) AS revenue FROM order_items oi JOIN products p USING(product_id) JOIN orders o USING(order_id) WHERE o.status='completed' GROUP BY p.category ORDER BY revenue DESC",
+     "columns": [
+      "category",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "category": "数码",
+       "revenue": 2636000.7
+      },
+      {
+       "category": "家居",
+       "revenue": 541894.87
+      },
+      {
+       "category": "服饰",
+       "revenue": 225461.39
+      },
+      {
+       "category": "食品",
+       "revenue": 72728.04
+      }
+     ],
+     "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各区域销售额分布",
+     "skill": "region-analysis",
+     "sql": "SELECT c.region AS region, ROUND(SUM(o.amount),2) AS revenue FROM orders o JOIN customers c USING(customer_id) WHERE o.status='completed' GROUP BY c.region ORDER BY revenue DESC",
+     "columns": [
+      "region",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "region": "华南",
+       "revenue": 984884.92
+      },
+      {
+       "region": "华北",
+       "revenue": 919677.52
+      },
+      {
+       "region": "华东",
+       "revenue": 832065.24
+      },
+      {
+       "region": "西部",
+       "revenue": 739457.32
+      }
+     ],
+     "summary": "华南 营收最高 ¥984,885，占比 28.3%",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112141_09a0e22d.md",
+   "charts": [
+    "report_20261209_112141_09a0e22d_category-breakdown.svg",
+    "report_20261209_112141_09a0e22d_region-analysis.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 各区域销售额和品类结构\n\n生成时间：20261209_112141\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112141_09a0e22d_category-breakdown.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112141_09a0e22d_region-analysis.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112141_09a0e22d.md"
+  },
+  "整体经营情况、月度趋势、品类和区域都看一下": {
+   "question": "整体经营情况、月度趋势、品类和区域都看一下",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各品类销售额及占比",
+     "skill": "category-breakdown",
+     "sql": "SELECT p.category AS category, ROUND(SUM(oi.quantity*oi.unit_price),2) AS revenue FROM order_items oi JOIN products p USING(product_id) JOIN orders o USING(order_id) WHERE o.status='completed' GROUP BY p.category ORDER BY revenue DESC",
+     "columns": [
+      "category",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "category": "数码",
+       "revenue": 2636000.7
+      },
+      {
+       "category": "家居",
+       "revenue": 541894.87
+      },
+      {
+       "category": "服饰",
+       "revenue": 225461.39
+      },
+      {
+       "category": "食品",
+       "revenue": 72728.04
+      }
+     ],
+     "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各区域销售额分布",
+     "skill": "region-analysis",
+     "sql": "SELECT c.region AS region, ROUND(SUM(o.amount),2) AS revenue FROM orders o JOIN customers c USING(customer_id) WHERE o.status='completed' GROUP BY c.region ORDER BY revenue DESC",
+     "columns": [
+      "region",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "region": "华南",
+       "revenue": 984884.92
+      },
+      {
+       "region": "华北",
+       "revenue": 919677.52
+      },
+      {
+       "region": "华东",
+       "revenue": 832065.24
+      },
+      {
+       "region": "西部",
+       "revenue": 739457.32
+      }
+     ],
+     "summary": "华南 营收最高 ¥984,885，占比 28.3%",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112142_9f74fc49.md",
+   "charts": [
+    "report_20261209_112142_9f74fc49_revenue-trend.svg",
+    "report_20261209_112142_9f74fc49_category-breakdown.svg",
+    "report_20261209_112142_9f74fc49_region-analysis.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 整体经营情况、月度趋势、品类和区域都看一下\n\n生成时间：20261209_112142\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112142_9f74fc49_revenue-trend.svg)\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112142_9f74fc49_category-breakdown.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112142_9f74fc49_region-analysis.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112142_9f74fc49.md"
+  },
+  "营收趋势如何，哪个区域和品类表现最好": {
+   "question": "营收趋势如何，哪个区域和品类表现最好",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各品类销售额及占比",
+     "skill": "category-breakdown",
+     "sql": "SELECT p.category AS category, ROUND(SUM(oi.quantity*oi.unit_price),2) AS revenue FROM order_items oi JOIN products p USING(product_id) JOIN orders o USING(order_id) WHERE o.status='completed' GROUP BY p.category ORDER BY revenue DESC",
+     "columns": [
+      "category",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "category": "数码",
+       "revenue": 2636000.7
+      },
+      {
+       "category": "家居",
+       "revenue": 541894.87
+      },
+      {
+       "category": "服饰",
+       "revenue": 225461.39
+      },
+      {
+       "category": "食品",
+       "revenue": 72728.04
+      }
+     ],
+     "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各区域销售额分布",
+     "skill": "region-analysis",
+     "sql": "SELECT c.region AS region, ROUND(SUM(o.amount),2) AS revenue FROM orders o JOIN customers c USING(customer_id) WHERE o.status='completed' GROUP BY c.region ORDER BY revenue DESC",
+     "columns": [
+      "region",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "region": "华南",
+       "revenue": 984884.92
+      },
+      {
+       "region": "华北",
+       "revenue": 919677.52
+      },
+      {
+       "region": "华东",
+       "revenue": 832065.24
+      },
+      {
+       "region": "西部",
+       "revenue": 739457.32
+      }
+     ],
+     "summary": "华南 营收最高 ¥984,885，占比 28.3%",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112145_34611f38.md",
+   "charts": [
+    "report_20261209_112145_34611f38_revenue-trend.svg",
+    "report_20261209_112145_34611f38_category-breakdown.svg",
+    "report_20261209_112145_34611f38_region-analysis.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 营收趋势如何，哪个区域和品类表现最好\n\n生成时间：20261209_112145\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112145_34611f38_revenue-trend.svg)\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112145_34611f38_category-breakdown.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112145_34611f38_region-analysis.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112145_34611f38.md"
+  },
+  "先看大盘，再看区域分布和品类占比": {
+   "question": "先看大盘，再看区域分布和品类占比",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各品类销售额及占比",
+     "skill": "category-breakdown",
+     "sql": "SELECT p.category AS category, ROUND(SUM(oi.quantity*oi.unit_price),2) AS revenue FROM order_items oi JOIN products p USING(product_id) JOIN orders o USING(order_id) WHERE o.status='completed' GROUP BY p.category ORDER BY revenue DESC",
+     "columns": [
+      "category",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "category": "数码",
+       "revenue": 2636000.7
+      },
+      {
+       "category": "家居",
+       "revenue": 541894.87
+      },
+      {
+       "category": "服饰",
+       "revenue": 225461.39
+      },
+      {
+       "category": "食品",
+       "revenue": 72728.04
+      }
+     ],
+     "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各区域销售额分布",
+     "skill": "region-analysis",
+     "sql": "SELECT c.region AS region, ROUND(SUM(o.amount),2) AS revenue FROM orders o JOIN customers c USING(customer_id) WHERE o.status='completed' GROUP BY c.region ORDER BY revenue DESC",
+     "columns": [
+      "region",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "region": "华南",
+       "revenue": 984884.92
+      },
+      {
+       "region": "华北",
+       "revenue": 919677.52
+      },
+      {
+       "region": "华东",
+       "revenue": 832065.24
+      },
+      {
+       "region": "西部",
+       "revenue": 739457.32
+      }
+     ],
+     "summary": "华南 营收最高 ¥984,885，占比 28.3%",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112147_86612a04.md",
+   "charts": [
+    "report_20261209_112147_86612a04_category-breakdown.svg",
+    "report_20261209_112147_86612a04_region-analysis.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 先看大盘，再看区域分布和品类占比\n\n生成时间：20261209_112147\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112147_86612a04_category-breakdown.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112147_86612a04_region-analysis.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112147_86612a04.md"
+  },
+  "月度营收、地区分布、商品分类占比": {
+   "question": "月度营收、地区分布、商品分类占比",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各品类销售额及占比",
+     "skill": "category-breakdown",
+     "sql": "SELECT p.category AS category, ROUND(SUM(oi.quantity*oi.unit_price),2) AS revenue FROM order_items oi JOIN products p USING(product_id) JOIN orders o USING(order_id) WHERE o.status='completed' GROUP BY p.category ORDER BY revenue DESC",
+     "columns": [
+      "category",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "category": "数码",
+       "revenue": 2636000.7
+      },
+      {
+       "category": "家居",
+       "revenue": 541894.87
+      },
+      {
+       "category": "服饰",
+       "revenue": 225461.39
+      },
+      {
+       "category": "食品",
+       "revenue": 72728.04
+      }
+     ],
+     "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各区域销售额分布",
+     "skill": "region-analysis",
+     "sql": "SELECT c.region AS region, ROUND(SUM(o.amount),2) AS revenue FROM orders o JOIN customers c USING(customer_id) WHERE o.status='completed' GROUP BY c.region ORDER BY revenue DESC",
+     "columns": [
+      "region",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "region": "华南",
+       "revenue": 984884.92
+      },
+      {
+       "region": "华北",
+       "revenue": 919677.52
+      },
+      {
+       "region": "华东",
+       "revenue": 832065.24
+      },
+      {
+       "region": "西部",
+       "revenue": 739457.32
+      }
+     ],
+     "summary": "华南 营收最高 ¥984,885，占比 28.3%",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112148_89b879e4.md",
+   "charts": [
+    "report_20261209_112148_89b879e4_revenue-trend.svg",
+    "report_20261209_112148_89b879e4_category-breakdown.svg",
+    "report_20261209_112148_89b879e4_region-analysis.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 月度营收、地区分布、商品分类占比\n\n生成时间：20261209_112148\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112148_89b879e4_revenue-trend.svg)\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112148_89b879e4_category-breakdown.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112148_89b879e4_region-analysis.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112148_89b879e4.md"
+  },
+  "最近生意怎么样": {
+   "question": "最近生意怎么样",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112150_be980a8d.md",
+   "charts": [
+    "report_20261209_112150_be980a8d_revenue-trend.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 最近生意怎么样\n\n生成时间：20261209_112150\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112150_be980a8d_revenue-trend.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112150_be980a8d.md"
+  },
+  "帮我看看经营情况": {
+   "question": "帮我看看经营情况",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112151_0957691f.md",
+   "charts": [
+    "report_20261209_112151_0957691f_revenue-trend.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 帮我看看经营情况\n\n生成时间：20261209_112151\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112151_0957691f_revenue-trend.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112151_0957691f.md"
+  },
+  "2024年以来业绩有起色吗": {
+   "question": "2024年以来业绩有起色吗",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112152_5400a9ba.md",
+   "charts": [
+    "report_20261209_112152_5400a9ba_revenue-trend.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 2024年以来业绩有起色吗\n\n生成时间：20261209_112152\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112152_5400a9ba_revenue-trend.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112152_5400a9ba.md"
+  },
+  "收入趋势和区域表现给我汇总一下": {
+   "question": "收入趋势和区域表现给我汇总一下",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各区域销售额分布",
+     "skill": "region-analysis",
+     "sql": "SELECT c.region AS region, ROUND(SUM(o.amount),2) AS revenue FROM orders o JOIN customers c USING(customer_id) WHERE o.status='completed' GROUP BY c.region ORDER BY revenue DESC",
+     "columns": [
+      "region",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "region": "华南",
+       "revenue": 984884.92
+      },
+      {
+       "region": "华北",
+       "revenue": 919677.52
+      },
+      {
+       "region": "华东",
+       "revenue": 832065.24
+      },
+      {
+       "region": "西部",
+       "revenue": 739457.32
+      }
+     ],
+     "summary": "华南 营收最高 ¥984,885，占比 28.3%",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112153_18be469d.md",
+   "charts": [
+    "report_20261209_112153_18be469d_revenue-trend.svg",
+    "report_20261209_112153_18be469d_region-analysis.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 收入趋势和区域表现给我汇总一下\n\n生成时间：20261209_112153\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112153_18be469d_revenue-trend.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112153_18be469d_region-analysis.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112153_18be469d.md"
+  },
+  "我们卖得怎么样，哪个地方卖得好？": {
+   "question": "我们卖得怎么样，哪个地方卖得好？",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "各区域销售额分布",
+     "skill": "region-analysis",
+     "sql": "SELECT c.region AS region, ROUND(SUM(o.amount),2) AS revenue FROM orders o JOIN customers c USING(customer_id) WHERE o.status='completed' GROUP BY c.region ORDER BY revenue DESC",
+     "columns": [
+      "region",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "region": "华南",
+       "revenue": 984884.92
+      },
+      {
+       "region": "华北",
+       "revenue": 919677.52
+      },
+      {
+       "region": "华东",
+       "revenue": 832065.24
+      },
+      {
+       "region": "西部",
+       "revenue": 739457.32
+      }
+     ],
+     "summary": "华南 营收最高 ¥984,885，占比 28.3%",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112154_7e10a83e.md",
+   "charts": [
+    "report_20261209_112154_7e10a83e_region-analysis.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 我们卖得怎么样，哪个地方卖得好？\n\n生成时间：20261209_112154\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112154_7e10a83e_region-analysis.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112154_7e10a83e.md"
+  },
+  "用一句话总结这两年的经营数据": {
+   "question": "用一句话总结这两年的经营数据",
+   "findings": [
+    {
+     "sub_question": "整体营收概览（完成订单数、总营收、客单价）",
+     "skill": "overview",
+     "sql": "SELECT COUNT(*) AS order_count, ROUND(SUM(amount),2) AS revenue, ROUND(AVG(amount),2) AS aov FROM orders WHERE status='completed'",
+     "columns": [
+      "order_count",
+      "revenue",
+      "aov"
+     ],
+     "rows": [
+      {
+       "order_count": 434,
+       "revenue": 3476085.0,
+       "aov": 8009.41
+      }
+     ],
+     "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    },
+    {
+     "sub_question": "月度营收趋势",
+     "skill": "revenue-trend",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "columns": [
+      "month",
+      "revenue"
+     ],
+     "rows": [
+      {
+       "month": "2024-01",
+       "revenue": 123665.71
+      },
+      {
+       "month": "2024-02",
+       "revenue": 171859.35
+      },
+      {
+       "month": "2024-03",
+       "revenue": 145346.06
+      },
+      {
+       "month": "2024-04",
+       "revenue": 130935.59
+      },
+      {
+       "month": "2024-05",
+       "revenue": 140672.08
+      },
+      {
+       "month": "2024-06",
+       "revenue": 127826.41
+      },
+      {
+       "month": "2024-07",
+       "revenue": 91904.44
+      },
+      {
+       "month": "2024-08",
+       "revenue": 129232.71
+      },
+      {
+       "month": "2024-09",
+       "revenue": 94626.6
+      },
+      {
+       "month": "2024-10",
+       "revenue": 114248.17
+      },
+      {
+       "month": "2024-11",
+       "revenue": 243566.07
+      },
+      {
+       "month": "2024-12",
+       "revenue": 243710.96
+      },
+      {
+       "month": "2025-01",
+       "revenue": 97196.95
+      },
+      {
+       "month": "2025-02",
+       "revenue": 139464.64
+      },
+      {
+       "month": "2025-03",
+       "revenue": 176874.66
+      },
+      {
+       "month": "2025-04",
+       "revenue": 140137.24
+      },
+      {
+       "month": "2025-05",
+       "revenue": 135240.03
+      },
+      {
+       "month": "2025-06",
+       "revenue": 152857.12
+      },
+      {
+       "month": "2025-07",
+       "revenue": 70599.99
+      },
+      {
+       "month": "2025-08",
+       "revenue": 155382.5
+      },
+      {
+       "month": "2025-09",
+       "revenue": 67002.3
+      },
+      {
+       "month": "2025-10",
+       "revenue": 182842.75
+      },
+      {
+       "month": "2025-11",
+       "revenue": 207066.46
+      },
+      {
+       "month": "2025-12",
+       "revenue": 193826.21
+      }
+     ],
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "steps": 2,
+     "stopped": "final",
+     "degraded": false
+    }
+   ],
+   "metrics": {
+    "total_revenue": 3476085.0,
+    "order_count": 434,
+    "aov": 8009.41
+   },
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112155_a00b89e4.md",
+   "charts": [
+    "report_20261209_112155_a00b89e4_revenue-trend.svg"
+   ],
+   "markdown": "# 数据分析报告\n\n**问题：** 用一句话总结这两年的经营数据\n\n生成时间：20261209_112155\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112155_a00b89e4_revenue-trend.svg)\n",
+   "tenant_id": "demo",
+   "report_name": "report_20261209_112155_a00b89e4.md"
+  }
+ }
+}

@@ -37,7 +37,7 @@ def infer(values):
 
 ### 1.2 为什么「自动可见」
 
-分析链拿 schema 靠的是运行时 `db.schema_summary()`，它跑的是 `SELECT name FROM sqlite_master`。所以只要表建进了 `analytics.db`，下一次 `loop.run` 读到的 schema 就自然包含新表，`list_schema` 工具也能列出来。
+分析链拿 schema 靠的是运行时 `dataset_store.schema_summary(tenant_id)`（SQLite 下跑 `SELECT name FROM sqlite_master` 并按租户过滤）。所以只要表建进了 `analytics.db`，下一次 `loop.run` 读到的 schema 就自然包含新表，`list_schema` 工具也能列出来。
 
 **但这只到「可见可查」为止。** 离线 mock 的规划器只认内置业务维度；要对任意新表用自然语言提问，需要配真实大模型，让它看着 schema 自由生成 SQL。这个边界必须说清楚（见 [限制](./10-limitations.md)）。
 
@@ -47,10 +47,11 @@ def infer(values):
 | --- | --- |
 | 表名 | 严格白名单 `^[A-Za-z_]\w{0,62}$` |
 | 内置表保护 | `customers/products/orders/order_items` 禁止覆盖 |
+| 重复上传 | 版本化 `data__<tenant>__<table>__vN` + 逻辑 VIEW，不覆盖旧数据 |
 | 标识符注入 | 列名用双引号转义（`"` 转 `""`），保留中文 |
 | 规模 | 单文件 ≤ 5MB、行数 ≤ 200k |
 
-`selftest_datasets` 用隔离的临时库验证：CSV/TSV/JSON/xlsx 建表类型正确、GBK 编码回退不乱码、列表可见、内置表被拒、非法表名（`x;drop table t`）、空数据、未知二进制与超 5MB 被拒。
+`selftest_datasets` 用隔离的临时库验证：CSV/TSV/JSON/xlsx 建表类型正确、GBK 编码回退不乱码、列表可见、内置表被拒、非法表名（`x;drop table t`）、空数据、未知二进制与超 5MB 被拒；`storage.selftest_adapters` 另验重复上传版本递增与租户隔离。
 
 ---
 
@@ -90,7 +91,7 @@ def infer(values):
 
 ### 2.4 鉴权与 SSE 的兼容
 
-设了 `API_KEY` 时：普通请求走 `Authorization: Bearer`，而 SSE 因为 `EventSource` 不能带 header，改用 `?token=`。前端两处都做了适配。
+普通请求走 `Authorization: Bearer`；SSE 因为 `EventSource` 不能带 header，前端先调 `/jobs/{id}/ticket` 换**短时 ticket**，再用 `?ticket=` 订阅（拿不到 ticket 时回退 `?token=`，与 demo 的 `API_KEY` 兼容）。
 
 ### 2.5 历史侧栏
 
@@ -112,7 +113,7 @@ def infer(values):
 
 **练习二：观察 SSE。** 起服务后打开 `http://localhost:8000/`，提交一个问题，观察进度日志按 `planned → subagent_start/done → report → done` 逐步出现。
 
-> **指标回指。** 前端展示的 token/成本来自 `/jobs/{id}` 的**每任务差分计量**；数据接入的「可见可查」依赖 [架构](./02-architecture.md) 里运行时读取 live schema 的设计。
+> **指标回指。** 前端展示的 token/成本来自 `/jobs/{id}` 的**每任务作用域计量**（`run_scope`）；数据接入的「可见可查」依赖 [架构](./02-architecture.md) 里运行时读取 live schema 的设计。
 
 ---
 

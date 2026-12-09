@@ -1,0 +1,5 @@
+# 企业模式依赖（按需安装；核心 demo 仍为零依赖）。
+# 这些包仅在 JOBS_BACKEND/ANALYTICS_BACKEND=postgres 或 OBJECT_STORE=s3 时惰性导入。
+
+psycopg[binary]>=3.1
+boto3>=1.34

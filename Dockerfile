@@ -7,8 +7,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # 先装依赖以利用镜像层缓存
-COPY requirements-api.txt ./
+COPY requirements-api.txt requirements-enterprise.txt ./
 RUN pip install -r requirements-api.txt
+# 企业模式（Postgres/S3 适配器）按需安装，不增大 demo 镜像体积
+ARG INSTALL_ENTERPRISE=0
+RUN if [ "$INSTALL_ENTERPRISE" = "1" ]; then pip install -r requirements-enterprise.txt; fi
 
 COPY . .
 

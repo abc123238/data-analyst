@@ -44,39 +44,42 @@ def _brief(obs) -> str:
     return "错误：" + str(obs.get("error", ""))[:70]
 
 
-def _shrink(obs, max_rows: int = 20):
-    """上下文工程：回灌给模型前截断大结果集，避免撑爆上下文。"""
+def _shrink(obs, max_rows: int = 20, max_text: int = 4000):
+    """上下文工程：回灌给模型前截断大结果集与大段输出，避免撑爆上下文。
+
+    除 rows 外，run_python 的 stdout/stderr 也可能是十万行级别，必须一并截断。
+    """
     if not isinstance(obs, dict):
         return obs
     o = dict(obs)
-    if isinstance(o.get("rows"), list):
-        if len(o["rows"]) > max_rows:
-            o["note"] = f"仅显示前 {max_rows} 行"
+    if isinstance(o.get("rows"), list) and len(o["rows"]) > max_rows:
         o["rows"] = o["rows"][:max_rows]
+        o["note"] = f"仅显示前 {max_rows} 行"
+    for key in ("stdout", "stderr"):
+        text = o.get(key)
+        if isinstance(text, str) and len(text) > max_text:
+            o[key] = text[:max_text] + f"\n…（已截断，原长 {len(text)} 字符）"
     return o
 
 
 def extract_json(text: str):
-    """从模型输出里抽出第一个 JSON 对象或数组（容忍前后多余文字）。"""
+    """从模型输出里抽出第一个合法 JSON 对象或数组。
+
+    用 JSONDecoder.raw_decode 逐个候选起点试解析，字符串里出现 { } [ ] 也不会截错。
+    """
     if not text:
         return None
+    decoder = json.JSONDecoder()
     s = text.strip()
-    starts = [i for i in (s.find("{"), s.find("[")) if i >= 0]
-    if not starts:
-        return None
-    i = min(starts)
-    oc, cc = s[i], ("}" if s[i] == "{" else "]")
-    depth = 0
-    for j in range(i, len(s)):
-        if s[j] == oc:
-            depth += 1
-        elif s[j] == cc:
-            depth -= 1
-            if depth == 0:
-                try:
-                    return json.loads(s[i:j + 1])
-                except Exception:
-                    return None
+    for i, ch in enumerate(s):
+        if ch not in "{[":
+            continue
+        try:
+            obj, _end = decoder.raw_decode(s[i:])
+        except ValueError:
+            continue
+        if isinstance(obj, (dict, list)):
+            return obj
     return None
 
 
@@ -111,8 +114,14 @@ class LLMPolicy:
         msgs.append({"role": "user", "content": ctx})
         for h in history:
             msgs.append({"role": "assistant", "content": json.dumps(h["action"], ensure_ascii=False)})
+            obs = _shrink(h["observation"])
+            try:
+                from enterprise.redact import redact_obj
+                obs = redact_obj(obs)          # 回灌给模型前脱敏 PII
+            except Exception:
+                pass
             msgs.append({"role": "user",
-                         "content": "观察：" + json.dumps(_shrink(h["observation"]), ensure_ascii=False)})
+                         "content": "观察：" + json.dumps(obs, ensure_ascii=False)})
         msgs.append({"role": "user", "content": "请输出下一步动作的 JSON。"})
         try:
             text = self.llm.chat_multi(msgs)

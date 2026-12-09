@@ -13,6 +13,8 @@ _CODE = "open('out.txt','w',encoding='utf-8').write('hello sandbox')\nprint('don
 
 
 def main() -> int:
+    os.environ.pop("ENTERPRISE_MODE", None)          # 本测验证 demo 行为：允许降级
+    os.environ.pop("SANDBOX_REQUIRE_ISOLATION", None)
     info = executor.backend_info()
     print("后端信息：")
     for k, v in info.items():

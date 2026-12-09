@@ -14,5 +14,9 @@ build/
 /reports/
 /data/analytics.db
 /data/jobs.db*
+/data/app.db*
 /telemetry/traces/
 /telemetry/metrics.json
+
+# 本地会话记忆，不属于项目代码
+.workbuddy/

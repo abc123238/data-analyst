@@ -10,6 +10,10 @@ try:
 except Exception:
     pass
 
+import os
+for _k in ("ENTERPRISE_MODE", "AUTH_MODE", "API_KEY"):
+    os.environ.pop(_k, None)
+
 from api import jobs
 from workers import runner
 

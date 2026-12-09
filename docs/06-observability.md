@@ -133,24 +133,28 @@ def record_llm(model, prompt_tok, completion_tok, latency_ms):
 
 ---
 
-## 五、按任务精确计量：快照差分
+## 五、按任务精确计量：作用域累加
 
 一个常被忽略的问题：计数器是进程级累计的，如果多个任务共用一个进程，怎么知道「这一个任务」花了多少 token？
 
-`api/service.py` 用快照差分解决：
+早期实现是「任务前后各拍一次快照、相减」。但多个任务**并发**时，快照会把彼此的量都算进去（A 开始后 B 也在花 token，A 结束时读到的差值包含 B 的消耗）。现在改成**任务作用域**：
 
 ```python
 # api/service.py -> analyze（伪代码）
 def analyze(question, ...):
-    before = snapshot_counters()                 # 任务前拍快照
-    result = loop.run(question, ...)             # 跑任务
-    after = snapshot_counters()                  # 任务后再拍
-    tokens = after["llm_tokens_total"] - before["llm_tokens_total"]   # 差分
-    cost   = after["llm_cost_usd_total"] - before["llm_cost_usd_total"]
-    return {..., "llm_tokens": tokens, "llm_cost_usd": cost}
+    with otel.run_scope() as acc:              # 每个任务一个独立账本
+        result = loop.run(question, ...)       # 期间所有 record_llm / incr 都累加到 acc
+    return {..., "llm_tokens": acc["tokens"], "llm_cost_usd": acc["cost_usd"],
+            "spans": acc["spans"]}
 ```
 
-没有这一步，异步任务里每个任务读到的都是「进程累计总量」，多个任务会串数。差分之后，每个任务拿到的是**属于它自己**的增量。
+三处配套改动保证并发正确：
+
+- **span 栈线程私有**（`threading.local`）：并行探查时 A 的 `tool.run_sql` 不会挂到 B 的 `explorer` 下面；
+- **计数器加锁**（`RLock`）：多线程同时 `incr` 不丢更新；
+- **上下文变量**（`ContextVar`）：`run_scope` 设置当前作用域，`contextvars.copy_context()` 让子线程继承同一 trace_id 与同一个账本。
+
+没有这一步，异步任务里每个任务读到的都是「进程累计总量」，多个任务会串数。
 
 ---
 

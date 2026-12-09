@@ -28,9 +28,51 @@ jobs:
           python -m api.selftest_web
           python -m api.selftest_datasets
           python -m workers.selftest_queue
+          python -m enterprise.selftest_auth
+          python -m enterprise.selftest_redact
+          python -m enterprise.selftest_audit
+          python -m enterprise.selftest_governance
+          python -m enterprise.selftest_mode
+          python -m enterprise.selftest_isolation
+          python -m storage.selftest_adapters
           python -m eval.selftest_gate
+          python -m eval.selftest_suite
+          python -m eval.latency_bench
           python -m eval.run_eval
           python -m eval.gate
+
+  # Postgres 适配器：同一套契约测试跑在真实 PG 上（S3 仍需真实桶，SKIP）
+  storage-pg:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: analyst
+          POSTGRES_PASSWORD: analyst
+          POSTGRES_DB: analytics
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U analyst"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://analyst:analyst@localhost:5432/analytics
+      JOBS_BACKEND: postgres
+      ANALYTICS_BACKEND: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 安装依赖
+        run: pip install -r requirements-api.txt -r requirements-enterprise.txt
+      - name: Postgres 适配器 + 多租户隔离
+        run: |
+          python -m storage.selftest_adapters
+          python -m enterprise.selftest_isolation
 
   docker:
     runs-on: ubuntu-latest

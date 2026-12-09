@@ -10,10 +10,17 @@ import config
 from runtime import loop
 from telemetry import otel
 from llm.client import LLM
+from hitl.gate import ApprovalDenied
+
+_USAGE = '用法: python main.py [--yes] "你的问题"'
 
 
 def main():
     args = sys.argv[1:]
+    if args and args[0] in ("-h", "--help"):
+        print(_USAGE)
+        print("  --yes  跳过人工确认（非交互环境/自动化时使用；默认在终端里逐次确认）")
+        return
     auto = "--yes" in args
     args = [a for a in args if a != "--yes"]
     question = " ".join(args) or "看看近两年营收趋势和各品类占比"
@@ -27,7 +34,12 @@ def main():
     print(f"追踪：{tel['exporter']}")
     print()
 
-    result = loop.run(question, llm=llm, auto_approve=auto)
+    try:
+        result = loop.run(question, llm=llm, auto_approve=auto)
+    except ApprovalDenied as e:
+        print(f"\n[已取消] {e}")
+        print("非交互环境默认不放行。确认无误可加 --yes，或设置 HITL=auto（仅限受信环境）。")
+        sys.exit(2)
 
     print("\n===== 关键指标 =====")
     for k, v in result["metrics"].items():

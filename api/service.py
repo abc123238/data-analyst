@@ -16,20 +16,16 @@ def _bootstrap():
         _boot[0] = True
 
 
-def _counters_snapshot() -> dict:
-    """对进程内累计计数器拍快照，用于差分出单次任务的 token/成本，避免多次调用串数。"""
-    return {c["name"]: c["value"] for c in otel.dump_metrics()["counters"]}
-
-
-def analyze(question: str, auto_approve: bool = True, on_event=None) -> dict:
+def analyze(question: str, auto_approve: bool = True, on_event=None,
+            tenant_id: str = "demo", owner_id: str | None = None) -> dict:
     _bootstrap()
-    llm = LLM()
-    before = _counters_snapshot()
-    result = loop.run(question, llm=llm, auto_approve=auto_approve, verbose=False,
-                      on_event=on_event)
-    after = _counters_snapshot()
-    tokens = int(after.get("llm_tokens_total", 0) - before.get("llm_tokens_total", 0))
-    cost = after.get("llm_cost_usd_total", 0) - before.get("llm_cost_usd_total", 0)
+    from enterprise import quota
+    quota.check_budget(tenant_id)                 # 超限 → QuotaExceeded（确定性失败）
+    llm = LLM(budget=quota.BudgetGuard(tenant_id))
+    # 每次任务独占一个计量作用域：并发任务各记各的，不再对全局计数器做差分
+    with otel.run_scope() as acc:
+        result = loop.run(question, llm=llm, auto_approve=auto_approve, verbose=False,
+                          on_event=on_event, tenant_id=tenant_id, owner_id=owner_id)
     return {
         "question": question,
         "mode": "online" if llm.online else "offline",
@@ -37,7 +33,7 @@ def analyze(question: str, auto_approve: bool = True, on_event=None) -> dict:
         "charts": [pathlib.Path(c).name for c in result["charts"]],
         "report_path": result["report_path"],
         "markdown": result["markdown"],
-        "spans": otel.span_count(),
-        "llm_tokens": tokens,
-        "llm_cost_usd": round(cost, 6),
+        "spans": acc["spans"],
+        "llm_tokens": int(acc["tokens"]),
+        "llm_cost_usd": round(acc["cost_usd"], 6),
     }

@@ -15,17 +15,34 @@ def _log(*a):
     print(*a, flush=True)
 
 
-def process_one(store: jobs.JobStore, worker_id: str) -> str | None:
+def process_one(store, worker_id: str) -> str | None:
     """领取并执行一条任务；无任务返回 None。"""
     job = store.claim_next(worker_id)
     if not job:
         return None
-    jobs._execute(store, job["id"], job["question"], job["auto_approve"])
+    jobs._execute(store, job["id"], job["question"], job["auto_approve"],
+                  tenant_id=job.get("tenant_id", "demo"), owner_id=job.get("owner_id"))
     return job["id"]
 
 
+def _retention_sweep():
+    try:
+        from enterprise import retention
+        retention.sweep()
+    except Exception:
+        pass
+
+
 def main():
-    store = jobs.JobStore()
+    from enterprise.settings import fail_fast
+    s = fail_fast()                                 # 企业模式缺配置拒绝启动
+    if s.enterprise:
+        from sandbox.executor import assert_isolated
+        try:
+            assert_isolated(refresh=True)
+        except RuntimeError as e:
+            raise SystemExit(f"企业模式强隔离校验失败：{e}")
+    store = jobs.get_store()
     worker_id = f"w-{os.getpid()}"
     stale = int(os.environ.get("WORKER_STALE_SEC", "120"))
     poll = float(os.environ.get("WORKER_POLL_SEC", "1.0"))
@@ -33,13 +50,17 @@ def main():
     n = store.requeue_stale(stale)
     if n:
         _log(f"[worker] 启动回收 {n} 个卡死任务")
-    last_reap = time.time()
+    _retention_sweep()
+    last_reap = last_sweep = time.time()
     while True:
         if time.time() - last_reap > 30:          # 周期性回收其他崩溃 worker 的任务
             r = store.requeue_stale(stale)
             if r:
                 _log(f"[worker] 回收 {r} 个卡死任务")
             last_reap = time.time()
+        if time.time() - last_sweep > 1800:       # 每 30 分钟清理超期任务/事件/报告
+            _retention_sweep()
+            last_sweep = time.time()
         jid = process_one(store, worker_id)
         if jid:
             _log(f"[worker] 完成 {jid}")
@@ -48,7 +69,7 @@ def main():
 
 
 def once():
-    store = jobs.JobStore()
+    store = jobs.get_store()
     store.requeue_stale(int(os.environ.get("WORKER_STALE_SEC", "120")))
     return process_one(store, "worker-once")
 

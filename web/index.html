@@ -146,8 +146,24 @@ async function run() {
     $("go").disabled = false; return;
   }
 
-  const token = state.key ? "?token=" + encodeURIComponent(state.key) : "";
-  const es = new EventSource("/jobs/" + jobId + "/events" + token);
+  // SSE 用短时 ticket（避免长效 Token 进 URL）；拿不到 ticket 时回退 ?token=
+  let sseUrl = "/jobs/" + jobId + "/events";
+  if (state.key) {
+    try {
+      const tr = await fetch("/jobs/" + jobId + "/ticket", {
+        method: "POST", headers: { "Authorization": "Bearer " + state.key }
+      });
+      if (tr.ok) {
+        const tj = await tr.json();
+        sseUrl += "?ticket=" + encodeURIComponent(tj.ticket);
+      } else {
+        sseUrl += "?token=" + encodeURIComponent(state.key);
+      }
+    } catch (_) {
+      sseUrl += "?token=" + encodeURIComponent(state.key);
+    }
+  }
+  const es = new EventSource(sseUrl);
   let finished = false;
 
   const on = (type, fn) => es.addEventListener(type, (ev) => {

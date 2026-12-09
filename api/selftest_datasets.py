@@ -12,6 +12,10 @@ try:
 except Exception:
     pass
 
+import os
+for _k in ("ENTERPRISE_MODE", "AUTH_MODE", "API_KEY"):
+    os.environ.pop(_k, None)
+
 from fastapi.testclient import TestClient
 import config
 from api.app import app

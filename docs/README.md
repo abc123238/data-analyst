@@ -90,13 +90,16 @@ tools/
   db.py              只读 SQL + 危险语句拦截
   pyexec.py          沙箱执行 Python
   mcp_servers.py     工具暴露为标准 MCP server（可选）
-sandbox/executor.py  可插拔沙箱 process/docker/e2b，自动降级
+sandbox/executor.py  可插拔沙箱 process/docker/e2b；demo 自动降级，企业模式强制强隔离
 telemetry/otel.py    轨迹(JSONL)+指标(counters/histograms)，可选 OTLP→Jaeger
 hitl/gate.py         人在回路闸门
 llm/client.py        标准库 urllib，兼容 OpenAI 协议网关
 eval/                金标准回归 + 自纠错消融 + 报告质量评审 + CI 门禁
 api/                 FastAPI：同步/异步/SSE/任务/数据接入/前端托管
-workers/runner.py    SQLite 队列 worker：原子领取 + 心跳回收 + 横向扩展
+  deps.py            鉴权依赖：Bearer/API_KEY → Principal，RBAC + SSE ticket + 限流
+enterprise/          企业化：settings（双模式 fail-closed）/auth/rbac/audit/redact/quota/ratelimit/retention/cli
+storage/             外部化存储：interfaces/factory + SQLite/Postgres、本地/S3 适配器
+workers/runner.py    队列 worker（SQLite/Postgres）：原子领取 + 心跳回收 + 横向扩展
 web/index.html       零构建前端：SSE 进度 + 指标卡 + 图表 + 报告
 ```
 
@@ -104,9 +107,9 @@ web/index.html       零构建前端：SSE 进度 + 指标卡 + 图表 + 报告
 
 | 环节 | 指标 | 结果 | 口径 |
 | --- | --- | --- | --- |
-| 金标准回归 | 通过率 | **12 / 12** | 12 条，比对营收/订单/关键词 |
-| 自纠错消融 | 成功率 | **6.2% → 93.8%** | 16 个故障注入用例，+87.5pt，平均 2.1 步 |
-| 报告质量 | 评分 | **5 / 5** | 离线规则兜底 |
+| 金标准回归 | 通过率 | **36 / 36** | 6 类 × 6，含 6 条留出，按 dims 逐维度比对独立真值（双路校验） |
+| 自纠错消融 | 成功率 | **8.1% → 91.9%** | 37 个故障注入用例（8 类故障），+83.8pt，平均 2.0 步 |
+| 报告质量 | 规则 rubric（按维度核对） | **均值 5.00 / 5** | 36 份逐份评审，≥4 分 36/36 |
 | CI 门禁 | 工具成功率 | ≥ 0.99 | 固定 3 问题负载 |
 | CI 门禁 | 单次耗时 p95 | ≤ 20000ms | 墙钟 |
 | CI 门禁 | LLM 延迟 / 成本 | ≤ 30s / ≤ $0.10 | 在线实判，离线如实 SKIP |

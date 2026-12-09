@@ -30,6 +30,8 @@
 
 ```python
 # llm/client.py -> _call（伪代码）
+RETRYABLE_STATUS = {408, 425, 429, 500, 502, 503, 504}   # 只有这些值得重试
+
 def _call(payload):
     attempts = max_retries + 1
     with span("llm.chat"):
@@ -38,12 +40,16 @@ def _call(payload):
                 data = urlopen(request, timeout=self.timeout)   # 超时可配，默认 60s
                 record_llm(..., latency_ms)                     # 记 token/成本/延迟
                 return data
-            except Exception:
-                if i < attempts - 1:
-                    incr("llm_retries_total")                   # 指标：重试次数
-                    sleep(min(0.5 * 2**i, 4))                   # 0.5s,1s,2s,4s（封顶 4s）
-                else:
-                    raise                                       # 最后一次仍失败 → 抛给 chat()
+            except HTTPError as e:
+                if e.code not in RETRYABLE_STATUS or i >= attempts - 1:
+                    raise                                       # 鉴权/参数错误：重试无意义
+                incr("llm_retries_total")                       # 指标：重试次数
+                sleep(_backoff(i, e.headers.get("Retry-After")))
+            except (URLError, TimeoutError, ConnectionError):
+                if i >= attempts - 1:
+                    raise
+                incr("llm_retries_total")
+                sleep(_backoff(i))
 ```
 
 而 `chat()` 把异常吞掉，返回 `None`：
@@ -59,7 +65,7 @@ def chat(system, user, temperature=0.2):
 
 **为什么最终失败返回 `None` 而不是抛异常？** 因为「模型不可用」是一个**预期内**的状态，不是程序错误。把它变成一个普通的空值，调用方就只需写一句 `if text is None: 走降级`，而不必层层 try/except。
 
-退避用 `min(0.5 * 2**i, 4)`：第一次 0.5s、第二次 1s、第三次 2s、第四次 4s 封顶，避免雪崩式重试同时打在一个正在恢复的服务上。
+退避用 `min(0.5 * 2**i, 4)`：第一次 0.5s、第二次 1s、第三次 2s、第四次 4s 封顶，避免雪崩式重试同时打在一个正在恢复的服务上；服务端给了 `Retry-After` 就按它等（上限 30s）。**4xx（鉴权、参数格式）不重试**——重试只会让同一份错误请求多打几次，白白拖长失败时间。
 
 ---
 
@@ -88,9 +94,9 @@ if online and skill != "overview":
         res, rows, ... = run(ScriptedPolicy(TEMPLATE_SQL[skill]))  # 回退模板
 ```
 
-触发降级的入口有两个：在线模型失败返回 `None`（`extract_json` 拿不到动作 → 收尾、无数据），或模型折腾几轮也没跑出 SQL。两种情况都会回退到技能里预置的模板 SQL。
+触发降级的入口有三个：在线模型失败返回 `None`（`extract_json` 拿不到动作 → 收尾、无数据）、模型折腾几轮也没跑出 SQL、或模型拿到了行但**列别名不固定**导致摘要函数 `KeyError`。前两种直接回退技能模板 SQL；第三种不丢已取到的行——先回退模板重跑，再退回 `_safe_summary`（只报行数与字段名）。
 
-`agents/selftest_fault.py` 里有一个专门的自测：喂一个「永远返回 `None`」的假模型，断言 `investigate` 仍然 `degraded=True` 且 `rows` 非空——这就是「LLM 失败→降级模板仍产出数据」。
+`agents/selftest_fault.py` 里有专门的自测：喂一个「永远返回 `None`」的假模型，断言 `investigate` 仍然 `degraded=True` 且 `rows` 非空；另有一个返回别名 SQL 的假模型，断言不丢数据——这就是「LLM 失败/别名不同→降级仍产出数据」。
 
 ---
 
@@ -115,30 +121,34 @@ for 子问题:
 
 ```python
 # hitl/gate.py -> require_approval（伪代码）
+class ApprovalDenied(PermissionError): ...
+
 def require_approval(action, detail, auto):
     if auto or env.HITL == "auto":      return True     # 显式 auto
-    if not stdin.isatty():              return True     # 非交互环境：按只读安全策略放行
+    if not stdin.isatty():
+        raise ApprovalDenied(f"非交互环境未授权：{action}")   # 默认拒绝（fail-closed）
     ans = input("是否批准？[y/N]")                        # 交互环境：人工确认
-    return ans in ("y", "yes")
+    if ans not in ("y", "yes"):
+        raise ApprovalDenied(f"用户未批准：{action}")
 ```
 
 三档行为对应三种场景：
 
-- **CLI 交互**：真的停下来问，要求 `y/yes`；
-- **CI / 服务**：`stdin` 不是终端，自动放行（否则流水线会卡住）；
+- **CLI 交互**：真的停下来问，要求 `y/yes`，否则抛 `ApprovalDenied`；
+- **CI / 服务**：`stdin` 不是终端，默认**拒绝**（fail-closed），避免「没人看就自动发布」；自动化流水线要显式 `--yes`，或注入 `HITL=auto`；
 - **`--yes` / `HITL=auto`**：显式跳过。
 
 > 闸门的价值不在「多按一次回车」，而在**把「对外发布」和「内部计算」区分开**：算错了重算即可，发布错了是对外承诺。HITL 让后者必须经过一道显式确认。
 
 ### 6.1 HITL 的边界（诚实说明）
 
-当前 HITL 只覆盖「发布报告」这一个对外动作层，且非交互环境是**自动放行**的。它不是一个完整的「写操作审批系统」——本系统本身不做退款、下单这类业务写操作。若扩展到写操作，HITL 需要升级为「待确认动作 + 令牌 + 幂等」的形态，这是延伸方向，不是已完成的能力。
+当前 HITL 只覆盖「发布报告」这一个对外动作层；非交互环境默认拒绝，需要显式 `--yes`/`HITL=auto` 才放行。它不是一个完整的「写操作审批系统」——本系统本身不做退款、下单这类业务写操作。若扩展到写操作，HITL 需要升级为「待确认动作 + 令牌 + 幂等」的形态，这是延伸方向，不是已完成的能力。
 
 ---
 
 ## 七、容错自测：把「不崩」变成断言
 
-`python -m agents.selftest_fault` 用四个用例覆盖上述兜底：
+`python -m agents.selftest_fault` 用五个用例覆盖上述兜底：
 
 | 用例 | 断言 |
 | --- | --- |
@@ -146,8 +156,9 @@ def require_approval(action, detail, auto):
 | 工具报错 | 第一步观察 `ok=False` 且最终 `stopped=="final"` |
 | 未知工具 | 第一步观察 `ok=False` 且最终 `stopped=="final"` |
 | LLM 失败 | `degraded=True` 且 `rows` 非空 |
+| 在线 SQL 列别名不同 | `degraded=True`、摘要非空且 `rows` 非空（回退模板不丢数据） |
 
-这四项都进 CI。它的意义是：**容错是可以被回归测试锁定的**，不是「我们大概写了点 try」。
+这五项都进 CI。它的意义是：**容错是可以被回归测试锁定的**，不是「我们大概写了点 try」。
 
 ---
 

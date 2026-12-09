@@ -2,17 +2,46 @@
 # - 轨迹：每个 span 落 JSONL（含 parent_id 父子链、耗时、状态），可离线查看；
 # - 装了 opentelemetry 且配置 OTLP 时，轨迹额外实时导出到 Jaeger/Tempo；
 # - 指标：counters + histograms（token/成本/延迟/工具调用/成功率）汇总到 metrics.json。
-import contextlib, json, os, pathlib, time, uuid, datetime as dt
+# 并发模型：span 栈按线程隔离，计量与 trace_id 按任务作用域（contextvars）隔离，
+# 因此多个任务并行执行时不会出现「父链串线」或「token 记账串数」。
+import contextlib, contextvars, json, os, pathlib, threading, time, uuid, datetime as dt
 
 _DIR = pathlib.Path(__file__).resolve().parent
 _TRACES = _DIR / "traces"
 _cfg = {"trace_file": None, "trace_id": None, "otel": False}
 _otel_tracer = None
-_stack = []          # 当前 span 栈（维护父子链）
+_local = threading.local()    # 每线程独立的 span 栈
+_lock = threading.RLock()     # 保护计数器/直方图/文件写入
 _count = [0]
+_trace_ctx = contextvars.ContextVar("otel_trace_id", default=None)
+_account_ctx = contextvars.ContextVar("otel_account", default=None)
 
 _counters = {}       # "name|labels" -> {name, labels, value}
 _histos = {}         # "name|labels" -> {name, labels, values[]}
+
+
+def _stack() -> list:
+    s = getattr(_local, "stack", None)
+    if s is None:
+        s = _local.stack = []
+    return s
+
+
+@contextlib.contextmanager
+def run_scope():
+    """为单次分析任务建立独立的计量与 trace 作用域。
+
+    用法：`with run_scope() as acc: ...`，结束时从 acc 读 tokens/cost_usd/spans，
+    不再靠「全局计数器差分」，并发任务自然不会串数。
+    """
+    acc = {"tokens": 0, "cost_usd": 0.0, "calls": 0, "spans": 0, "lock": threading.Lock()}
+    tok_acc = _account_ctx.set(acc)
+    tok_trace = _trace_ctx.set(uuid.uuid4().hex[:16])
+    try:
+        yield acc
+    finally:
+        _account_ctx.reset(tok_acc)
+        _trace_ctx.reset(tok_trace)
 
 
 def _price():
@@ -21,12 +50,13 @@ def _price():
 
 
 def _ensure_file():
-    if _cfg["trace_file"] is None:
-        _TRACES.mkdir(parents=True, exist_ok=True)
-        ts = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
-        _cfg["trace_file"] = _TRACES / f"spans_{ts}.jsonl"
-        _cfg["trace_id"] = uuid.uuid4().hex[:16]
-    return _cfg["trace_file"]
+    with _lock:
+        if _cfg["trace_file"] is None:
+            _TRACES.mkdir(parents=True, exist_ok=True)
+            ts = dt.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+            _cfg["trace_file"] = _TRACES / f"spans_{ts}.jsonl"
+            _cfg["trace_id"] = uuid.uuid4().hex[:16]
+        return _cfg["trace_file"]
 
 
 def setup() -> dict:
@@ -89,43 +119,50 @@ def span(name, **attrs):
 
 
 def _start(name, attrs):
-    _count[0] += 1
-    node = {
-        "name": name,
-        "span_id": uuid.uuid4().hex[:12],
-        "parent_id": _stack[-1]["span_id"] if _stack else None,
-        "start": time.perf_counter(),
-        "ts": dt.datetime.now().isoformat(timespec="milliseconds"),
-        "attrs": attrs,
-    }
-    _stack.append(node)
+    with _lock:
+        _count[0] += 1
+        stack = _stack()
+        node = {
+            "name": name,
+            "span_id": uuid.uuid4().hex[:12],
+            "parent_id": stack[-1]["span_id"] if stack else None,
+            "start": time.perf_counter(),
+            "ts": dt.datetime.now().isoformat(timespec="milliseconds"),
+            "attrs": attrs,
+        }
+        stack.append(node)
+        acc = _account_ctx.get()
+        if acc is not None:
+            acc["spans"] += 1
     return node
 
 
 def _end(node, error=None):
-    if _stack and _stack[-1] is node:
-        _stack.pop()
-    elif node in _stack:
-        _stack.remove(node)
-    dur_ms = round((time.perf_counter() - node["start"]) * 1000, 3)
-    rec = {
-        "trace_id": _cfg["trace_id"],
-        "span_id": node["span_id"],
-        "parent_id": node["parent_id"],
-        "name": node["name"],
-        "ts": node["ts"],
-        "duration_ms": dur_ms,
-        "status": "error" if error else "ok",
-        "attrs": {k: (v if isinstance(v, (int, float, bool)) else str(v))
-                  for k, v in node["attrs"].items()},
-    }
-    if error:
-        rec["error"] = error
-    try:
-        with _ensure_file().open("a", encoding="utf-8") as f:
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-    except Exception:
-        pass
+    with _lock:
+        stack = _stack()
+        if stack and stack[-1] is node:
+            stack.pop()
+        elif node in stack:
+            stack.remove(node)
+        dur_ms = round((time.perf_counter() - node["start"]) * 1000, 3)
+        rec = {
+            "trace_id": _trace_ctx.get() or _cfg["trace_id"],
+            "span_id": node["span_id"],
+            "parent_id": node["parent_id"],
+            "name": node["name"],
+            "ts": node["ts"],
+            "duration_ms": dur_ms,
+            "status": "error" if error else "ok",
+            "attrs": {k: (v if isinstance(v, (int, float, bool)) else str(v))
+                      for k, v in node["attrs"].items()},
+        }
+        if error:
+            rec["error"] = error
+        try:
+            with _ensure_file().open("a", encoding="utf-8") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        except Exception:
+            pass
     observe("span_duration_ms", dur_ms, stage=node["name"])
     if error:
         incr("span_errors_total", 1, stage=node["name"])
@@ -136,16 +173,18 @@ def _key(name, labels):
 
 
 def incr(name, value=1.0, **labels):
-    c = _counters.setdefault(_key(name, labels),
-                             {"name": name, "labels": labels, "value": 0.0})
-    c["value"] += value
+    with _lock:
+        c = _counters.setdefault(_key(name, labels),
+                                 {"name": name, "labels": labels, "value": 0.0})
+        c["value"] += value
 
 
 def observe(name, value, **labels):
-    h = _histos.setdefault(_key(name, labels),
-                           {"name": name, "labels": labels, "values": []})
-    if len(h["values"]) < 100000:
-        h["values"].append(float(value))
+    with _lock:
+        h = _histos.setdefault(_key(name, labels),
+                               {"name": name, "labels": labels, "values": []})
+        if len(h["values"]) < 100000:
+            h["values"].append(float(value))
 
 
 def record_llm(model, prompt_tokens, completion_tokens, latency_ms):
@@ -157,6 +196,12 @@ def record_llm(model, prompt_tokens, completion_tokens, latency_ms):
     incr("llm_cost_usd_total", cost, model=model)
     incr("llm_calls_total", 1, model=model)
     observe("llm_latency_ms", latency_ms, model=model)
+    acc = _account_ctx.get()
+    if acc is not None:                       # 任务内计量：只累加本任务消耗
+        with acc["lock"]:
+            acc["tokens"] += prompt_tokens + completion_tokens
+            acc["cost_usd"] += cost
+            acc["calls"] += 1
 
 
 def _histo_summary(values):
@@ -173,20 +218,41 @@ def _histo_summary(values):
 
 
 def dump_metrics(path=None) -> dict:
+    """汇总当前进程全部指标；只读快照请用 snapshot()，避免顺带写文件。"""
     out = {"counters": [], "histograms": []}
-    for c in _counters.values():
-        out["counters"].append({"name": c["name"], "labels": c["labels"],
-                                "value": round(c["value"], 8)})
-    for h in _histos.values():
-        s = _histo_summary(h["values"])
-        if s:
-            out["histograms"].append({"name": h["name"], "labels": h["labels"], **s})
+    with _lock:
+        for c in _counters.values():
+            out["counters"].append({"name": c["name"], "labels": c["labels"],
+                                    "value": round(c["value"], 8)})
+        for h in _histos.values():
+            s = _histo_summary(h["values"])
+            if s:
+                out["histograms"].append({"name": h["name"], "labels": h["labels"], **s})
     p = pathlib.Path(path) if path else (_DIR / "metrics.json")
     try:
         p.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     except Exception:
         pass
     return out
+
+
+def snapshot() -> dict:
+    """只读快照：不落盘，供服务层/测试读取聚合值。"""
+    out = {"counters": [], "histograms": []}
+    with _lock:
+        for c in _counters.values():
+            out["counters"].append({"name": c["name"], "labels": c["labels"],
+                                    "value": round(c["value"], 8)})
+        for h in _histos.values():
+            s = _histo_summary(h["values"])
+            if s:
+                out["histograms"].append({"name": h["name"], "labels": h["labels"], **s})
+    return out
+
+
+def current_account() -> dict | None:
+    """返回当前任务作用域的计量表（无作用域时返回 None）。"""
+    return _account_ctx.get()
 
 
 def trace_path():

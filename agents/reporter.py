@@ -1,5 +1,6 @@
 # 汇总智能体：把各子 agent 的摘要聚合成带图表的 Markdown 报告。图表渲染也走沙箱（执行受限代码产图）。
 import datetime
+import uuid
 import config
 from tools import pyexec
 
@@ -62,10 +63,12 @@ def _render_chart(finding: dict) -> dict | None:
     return None
 
 
-def compose(question: str, findings: list, llm=None) -> dict:
-    config.REPORTS.mkdir(parents=True, exist_ok=True)
+def compose(question: str, findings: list, llm=None, tenant_id: str = "demo") -> dict:
+    from storage.factory import get_object_store
+    store = get_object_store(tenant_id)
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    base = config.REPORTS / f"report_{ts}"
+    uniq = f"{ts}_{uuid.uuid4().hex[:8]}"     # 秒级时间戳 + 随机后缀：并发任务不会互相覆盖
+    report_name = f"report_{uniq}.md"
     md = [f"# 数据分析报告", "", f"**问题：** {question}", "", f"生成时间：{ts}", ""]
 
     metrics = {}
@@ -89,18 +92,23 @@ def compose(question: str, findings: list, llm=None) -> dict:
             continue
         md.append("| " + " | ".join(cols) + " |")
         md.append("| " + " | ".join(["---"] * len(cols)) + " |")
-        for row in f["rows"][:12]:
+        # 时间序列要跟结论的时间范围对得上：24 个月全列，别让表格停在半截而摘要写到年底
+        cap = 24 if f["skill"] == "revenue-trend" else 12
+        shown = f["rows"][:cap]
+        for row in shown:
             md.append("| " + " | ".join(str(row[c]) for c in cols) + " |")
         md.append("")
+        if len(f["rows"]) > len(shown):
+            md.append(f"_（共 {len(f['rows'])} 行，此处仅列前 {len(shown)} 行，完整数据见图表）_\n")
         ch = _render_chart(f)
         if ch:
-            svg_path = base.with_name(base.name + f"_{f['skill']}.svg")
-            svg_path.write_text(ch["svg"], encoding="utf-8")
-            md += [f"![{ch['title']}]({svg_path.name})", ""]
-            charts.append(str(svg_path))
+            chart_name = f"report_{uniq}_{f['skill']}.svg"
+            store.put(chart_name, ch["svg"], "image/svg+xml")
+            md += [f"![{ch['title']}]({chart_name})", ""]
+            charts.append(chart_name)
 
     markdown = "\n".join(md)
-    report_path = base.with_suffix(".md")
-    report_path.write_text(markdown, encoding="utf-8")
+    store.put(report_name, markdown, "text/markdown; charset=utf-8")
     return {"question": question, "findings": findings, "metrics": metrics,
-            "report_path": str(report_path), "charts": charts, "markdown": markdown}
+            "report_path": store.uri(report_name), "charts": charts, "markdown": markdown,
+            "tenant_id": tenant_id, "report_name": report_name}

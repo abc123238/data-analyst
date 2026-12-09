@@ -1,4 +1,5 @@
 services:
+  # 默认 demo：零外部依赖（SQLite + 本地文件）
   api:
     build: .
     ports:
@@ -14,3 +15,61 @@ services:
     ports:
       - "16686:16686"   # UI
       - "4317:4317"     # OTLP gRPC
+
+  # ---------------- 企业 profile：docker compose --profile enterprise up ----------------
+  postgres:
+    image: postgres:16
+    profiles: ["enterprise"]
+    environment:
+      POSTGRES_USER: analyst
+      POSTGRES_PASSWORD: analyst
+      POSTGRES_DB: analytics
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  minio:
+    image: minio/minio:latest
+    profiles: ["enterprise"]
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minio
+      MINIO_ROOT_PASSWORD: minio12345
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - miniodata:/data
+
+  api-enterprise:
+    build:
+      context: .
+      args:
+        INSTALL_ENTERPRISE: "1"
+    profiles: ["enterprise"]
+    depends_on: [postgres, minio]
+    ports:
+      - "8001:8000"
+    environment:
+      ENTERPRISE_MODE: "1"
+      AUTH_MODE: enforce
+      AUTH_SECRET: change-me-in-prod
+      ADMIN_USER: admin
+      ADMIN_PASSWORD: change-me-in-prod
+      JOBS_BACKEND: postgres
+      ANALYTICS_BACKEND: postgres
+      DATABASE_URL: postgresql://analyst:analyst@postgres:5432/analytics
+      OBJECT_STORE: s3
+      OBJECT_STORE_BUCKET: data-analyst
+      AWS_ACCESS_KEY_ID: minio
+      AWS_SECRET_ACCESS_KEY: minio12345
+      AWS_ENDPOINT_URL: http://minio:9000
+      PII_REDACTION: "1"
+      SANDBOX_BACKEND: process      # 生产应改为 e2b 或挂载 docker socket
+      SANDBOX_REQUIRE_ISOLATION: "0"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  miniodata:

@@ -25,7 +25,7 @@
 def list_schema():
     with span("tool.list_schema"):
         incr("tool_calls_total", tool="list_schema", ok=True)
-        return {"ok": True, "schema": db.schema_summary()}     # 精简表结构
+        return {"ok": True, "schema": db.schema_summary(tenant_id)}   # 按租户可见的精简表结构
 
 def run_sql(sql, limit=500):
     with span("tool.run_sql"):
@@ -55,30 +55,32 @@ def run_python(code):
 ```python
 # tools/db.py（伪代码）
 READONLY_OK = ("select", "with")
-DANGEROUS = ("insert","update","delete","drop","alter","attach",
-             "pragma","create","replace","vacuum","truncate")
+DANGEROUS = re.compile(r"\b(insert|update|delete|drop|alter|attach|detach|"
+                       r"pragma|create|vacuum|truncate)\b|\breplace\s+into\b")
+STRIP = re.compile(r"'(?:[^']|'')*'|\"[^\"]*\"|`[^`]*`|--[^\n]*|/\*.*?\*/", re.S)
 
 def classify(sql):
-    s = sql.strip().lower()
-    if not s.startswith(READONLY_OK) or any(w in s for w in DANGEROUS):
-        return "dangerous"                      # 闸一：只允许 SELECT/WITH 开头，且不含危险词
+    s = STRIP.sub(" ", sql).strip().lower()     # 闸一：先剥离字符串/引号标识符/注释
+    if not s.startswith(READONLY_OK) or DANGEROUS.search(s):
+        return "dangerous"                      # 再按单词边界匹配危险词
     return "safe"
 
 def query(sql, limit=500):
     if classify(sql) != "safe":
         raise PermissionError("仅允许只读查询")  # 闸二：不安全就抛，由工具层转成观察
-    uri = f"file:{DB}?mode=ro"                  # 闸三：以只读方式打开数据库
+    uri = f"file:{config.analytics_path()}?mode=ro"   # 闸三：以只读方式打开数据库（路径动态取）
     con = sqlite3.connect(uri, uri=True)
+    con.set_authorizer(_authorizer)             # 闸三续：连接级硬拒 INSERT/UPDATE/DELETE…
     cur = con.execute(sql)
     rows = cur.fetchmany(limit)                 # 闸三续：最多取 limit 行，防全表拖库
     ...
 ```
 
-三道闸叠加，效果是：即便模型写出 `DELETE FROM orders`，也会在 `classify` 处被拒；即便绕过了词法检查，`mode=ro` 的连接也让写入无法落库；即便查了一张大表，`fetchmany(limit)` 也限制返回量。
+三道闸叠加，效果是：即便模型写出 `DELETE FROM orders`，也会在 `classify` 处被拒；即便绕过了词法检查，`mode=ro` 的连接和连接级 `authorizer` 也让写入无法落库；即便查了一张大表，`fetchmany(limit)` 也限制返回量。
 
 ### 3.1 词法拦截的边界
 
-`classify` 是**词法层面**的判断（看开头、查关键词），不是 SQL 解析器。它能挡住绝大多数危险写法，但不应被宣传成数学意义上的完备。真正兜底的是「只读连接」这道硬边界：数据库层面根本不允许写。
+`classify` 是**词法层面**的判断：先剥掉字符串、引号标识符和注释，再看开头、按单词边界查危险词。所以 `replace()` 函数、`status='deleted'`、`created_at` 列名都不会被误杀，而 `REPLACE INTO`、`DELETE` 会。它不是 SQL 解析器，不应被宣传成数学意义上的完备；真正兜底的是「只读连接 + 连接级 authorizer」这道硬边界：数据库层面根本不允许写。
 
 > 词法拦截是为了**早失败、给模型清晰反馈**；只读连接才是**不可绕过的硬约束**。
 
@@ -90,9 +92,11 @@ def query(sql, limit=500):
 
 | 后端 | 隔离级别 | 依赖 | 关键参数 |
 | --- | --- | --- | --- |
-| `process`（默认） | 进程级 | 无 | 临时目录 + 环境变量白名单 + 超时硬杀 |
+| `process`（默认） | 进程级 | 无 | 临时目录（用后即删）+ 环境变量白名单 + 超时硬杀 |
 | `docker` | 容器级 | 本机 Docker | `--network=none --memory 256m --cpus 1 --read-only --tmpfs` |
 | `e2b` | 远程 VM 级 | E2B SDK + Key | 远程沙箱执行 |
+
+**两种模式，策略不同：** demo（默认）可用性优先，docker/e2b 不可用时回退 `process`；企业模式（`ENTERPRISE_MODE=1`）只允许 `docker/e2b`，启动和运行都拒绝 `process`，缺强隔离即 fail-closed。
 
 ### 4.1 统一的执行骨架
 
@@ -101,32 +105,38 @@ def query(sql, limit=500):
 ```python
 # sandbox/executor.py（伪代码）
 def run_python(code, inputs, timeout=15):
+    if require_isolation() and resolved_backend() == "process":
+        raise RuntimeError("强隔离不可用，拒绝降级")   # 企业模式 / REQUIRE_ISOLATION
     backend = env.get("SANDBOX_BACKEND", "process")
     if backend == "docker":
         return run_docker(...) if docker_available() else degrade_process(...)
     if backend == "e2b":
         try: return run_e2b(...)
-        except: return degrade_process(...)        # 远程不可用 → 降级
-    return run_process(...)                         # 默认：进程级
-
-def prepare(code, inputs):
-    work = tempfile.mkdtemp("sandbox_")             # 独立临时目录
-    write(work/"main.py", code)
-    if inputs: write(work/"input.json", json.dumps(inputs))
-    return work
+        except:
+            if require_isolation(): raise             # 强隔离：e2b 失败也不降级
+            return degrade_process(...)               # demo：远程不可用 → 降级
+    return run_process(...)                           # demo 默认：进程级
 
 def run_process(code, inputs, timeout):
-    env = {"PYTHONIOENCODING","SANDBOX","PYTHONDONTWRITEBYTECODE",
-           "PATH","SystemRoot","TEMP","TMP"}         # 白名单：不带任何 API Key
-    run([python, "main.py"], cwd=work, env=env, timeout=timeout)
-    return {"ok": rc==0, "stdout":..., "stderr":..., "files": collect(work)}  # 回传产物
+    work = tempfile.mkdtemp("sandbox_")             # 独立临时目录
+    try:
+        write(work/"main.py", code)
+        if inputs: write(work/"input.json", json.dumps(inputs))
+        env = {"PYTHONIOENCODING","SANDBOX","PYTHONDONTWRITEBYTECODE",
+               "PATH","SystemRoot","TEMP","TMP"}     # 白名单：不带任何 API Key
+        run([python, "main.py"], cwd=work, env=env, timeout=timeout)
+        return {"ok": rc==0, "stdout":..., "stderr":..., "files": collect(work)}
+    finally:
+        shutil.rmtree(work, ignore_errors=True)     # 用完即删：长跑不再堆积临时目录
 ```
 
-### 4.2 三个「降级」的共同哲学
+### 4.2 两种模式：demo 降级，企业 fail-closed
 
-`run_python` 里出现了两处降级：docker 不可用、e2b 不可用，都退回 process。这不是「偷懒」，而是把**可用性放在隔离强度之前**：演示环境很可能没有 Docker，但分析链路不能因此停摆。
+**demo（默认）：** `run_python` 里有两处降级——docker 不可用、e2b 执行失败，都退回 process。这不是「偷懒」，而是把**可用性放在隔离强度之前**：演示环境很可能没有 Docker，但分析链路不能因此停摆。代价是降级后的隔离强度变弱，所以系统会把 `degraded_from` 字段写进返回结果，让人知道「这次其实是进程级」；e2b 返回里带 `error` 时结果标 `ok=False`，不会把失败当成功。
 
-代价要说清楚：**降级后的隔离强度确实变弱了**。所以系统会把 `degraded_from` 字段写进返回结果，让人知道「这次其实是进程级」。生产过程里若真的要求强隔离，应当让 docker/e2b 成为**硬依赖**，而不是允许静默降级——这是取舍，不是疏漏。
+**企业模式：** `_require_isolation()` 在 `ENTERPRISE_MODE=1` 或 `SANDBOX_REQUIRE_ISOLATION=1` 时为真。此时解析不到 docker/e2b 直接抛错，e2b 运行期失败也**不降级**；API 与 worker 启动时还会调 `assert_isolated(refresh=True)`，缺强隔离即拒绝启动。换句话说，**适配层仍可插拔，但策略层只允许强隔离后端**——`process` 只用于本地 demo，不是安全边界。
+
+> 取舍：demo 保证面试现场/CI 开箱即跑；企业模式保证「不会以为开了隔离、实际没开」。两者不能同时默认，所以用显式的模式开关分开。
 
 ### 4.3 为什么用沙箱画图
 
@@ -156,11 +166,11 @@ python -m tools.mcp_servers py   # 沙箱 Python 执行，端口 8002
 | 风险 | 边界 | 实现 |
 | --- | --- | --- |
 | SQL 写操作 | 词法黑名单 + 只读连接 + 限行 | `tools/db.py` |
-| 不可信代码执行 | 沙箱（进程/容器/远程）+ 超时 | `sandbox/executor.py` |
+| 不可信代码执行 | 沙箱（进程/容器/远程）+ 超时；企业模式强制 docker/e2b | `sandbox/executor.py` |
 | 敏感环境变量泄漏 | 执行环境**白名单**，不带 Key | `sandbox/executor.py` |
 | 上传数据文件的标识符注入 | 表名白名单 + 列名双引号转义 | `api/datasets.py` |
 | 报告文件路径穿越 | `Path(name).name == name` 校验 | `api/app.py` |
-| 对外接口越权 | 可选 Bearer 鉴权 | `api/app.py` |
+| 对外接口越权 | Bearer/RBAC 鉴权 + 租户隔离（demo 可仅 `API_KEY`） | `api/deps.py`、`api/app.py` |
 
 ### 6.1 数据接入的标识符安全
 
@@ -177,6 +187,10 @@ def q(name):                       # 双引号标识符：保留中文，转义�
 def ingest(table, filename, raw_bytes):
     if not _TABLE.match(table): raise ValueError("表名非法")
     if table in PROTECTED: raise ValueError("内置表禁止覆盖")
+    n = next_version(tenant, table)          # 版本化：重复上传递增，不 DROP 旧数据
+    CREATE TABLE data__<tenant>__<table>__v{n}(...)   # 物理表
+    register(tenant, table, n)                        # dataset_versions
+    CREATE OR REPLACE VIEW <table> AS SELECT * FROM ...  # 逻辑名指向最新版
     ...  # 解析各格式 → 列名经过 q() 再拼进 CREATE TABLE / INSERT
 ```
 
@@ -189,6 +203,8 @@ def ingest(table, filename, raw_bytes):
 **反例。** 假设 `run_sql` 不校验、直接用可写连接。模型一旦写出 `DELETE FROM orders`（在自纠错里就有这种用例），数据就被删了，而且这条「危险写操作」在消融实验里恰好是一个故障注入用例——正是靠 `classify` 把它变成可修正的错误观察，系统才能安全地自纠错。
 
 **练习一：看一次降级。** 在没装 Docker 的机器上设 `SANDBOX_BACKEND=docker`，跑 `python -m sandbox.selftest_backend`，观察返回里出现 `degraded_from`。
+
+**练习二：看一次 fail-closed。** 设 `ENTERPRISE_MODE=1`、`SANDBOX_BACKEND=process`，跑 `python -c "from sandbox.executor import run_python; run_python('print(1)')"`，确认它抛「强隔离」错误而不是降级；再用 `python -m enterprise.selftest_mode` 覆盖启动期与运行期两条路径。
 
 **练习二：越权尝试。** 用只读工具尝试 `DELETE FROM orders`，确认它返回 `ok:False, dangerous:True`，而不是真的删除。
 

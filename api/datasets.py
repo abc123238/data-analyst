@@ -209,8 +209,38 @@ def _parse_xls(raw: bytes) -> tuple:
     return _split_header(rows)
 
 
-def _build_table(table: str, header: list, rows: list) -> dict:
-    """把「表头 + 字符串行」落成 SQLite 表（存在则重建），返回 {table, rows, columns}。"""
+_REGISTRY = """
+CREATE TABLE IF NOT EXISTS dataset_versions (
+  tenant_id     TEXT NOT NULL,
+  logical_name  TEXT NOT NULL,
+  version       INTEGER NOT NULL,
+  physical_name TEXT NOT NULL,
+  columns_json  TEXT,
+  rows          INTEGER,
+  created_at    TEXT,
+  is_current    INTEGER NOT NULL DEFAULT 1,
+  PRIMARY KEY (tenant_id, logical_name, version)
+);
+CREATE INDEX IF NOT EXISTS idx_ds_current ON dataset_versions(tenant_id, logical_name, is_current);
+"""
+
+_SAFE_TENANT = re.compile(r"^[A-Za-z0-9_-]{1,63}$")
+
+
+def _safe_tenant(tenant_id: str | None) -> str:
+    t = (tenant_id or "demo").strip()
+    if not _SAFE_TENANT.match(t):
+        raise ValueError(f"非法租户标识：{tenant_id}")
+    return t
+
+
+def _logical_name(tenant_id: str, table: str) -> str:
+    return table if tenant_id == "demo" else f"{tenant_id}__{table}"
+
+
+def _build_table(tenant_id: str, table: str, header: list, rows: list) -> dict:
+    """非破坏性版本化建表：物理表 data__<tenant>__<table>__v<n>，逻辑名以 VIEW 暴露。"""
+    tenant_id = _safe_tenant(tenant_id)
     if not rows:
         raise ValueError("没有数据行")
     if len(rows) > MAX_ROWS:
@@ -230,65 +260,122 @@ def _build_table(table: str, header: list, rows: list) -> dict:
     for r in rows:
         vals = []
         for ci, t in enumerate(types):
-            raw = r[ci].strip() if ci < len(r) and r[ci] is not None else ""
-            vals.append(_coerce(raw, t))
+            raw_v = r[ci].strip() if ci < len(r) and r[ci] is not None else ""
+            vals.append(_coerce(raw_v, t))
         data.append(vals)
 
-    con = sqlite3.connect(config.DATA)
+    logical = _logical_name(tenant_id, table)
+    con = sqlite3.connect(config.analytics_path())
     try:
         cur = con.cursor()
-        cur.execute(f"DROP TABLE IF EXISTS {_q(table)}")
+        cur.executescript(_REGISTRY)
+        r = cur.execute("SELECT COALESCE(MAX(version),0)+1 FROM dataset_versions "
+                        "WHERE tenant_id=? AND logical_name=?", (tenant_id, logical)).fetchone()
+        version = int(r[0])
+        physical = f"data__{tenant_id}__{table}__v{version}"
+
         coldef = ", ".join(f"{_q(c)} {t}" for c, t in zip(cols, types))
-        cur.execute(f"CREATE TABLE {_q(table)} ({coldef})")
+        cur.execute(f"CREATE TABLE {_q(physical)} ({coldef})")
         ph = ",".join("?" * len(cols))
-        cur.executemany(f"INSERT INTO {_q(table)} VALUES ({ph})", data)
+        cur.executemany(f"INSERT INTO {_q(physical)} VALUES ({ph})", data)
+        n = cur.execute(f"SELECT COUNT(*) FROM {_q(physical)}").fetchone()[0]
+
+        cur.execute("UPDATE dataset_versions SET is_current=0 WHERE tenant_id=? AND logical_name=?",
+                    (tenant_id, logical))
+        cur.execute("INSERT INTO dataset_versions(tenant_id,logical_name,version,physical_name,"
+                    "columns_json,rows,created_at,is_current) VALUES(?,?,?,?,?,?,?,1)",
+                    (tenant_id, logical, version, physical,
+                     json.dumps([{"name": c, "type": t} for c, t in zip(cols, types)],
+                                ensure_ascii=False), n,
+                     datetime.datetime.now().isoformat(timespec="seconds")))
+        cur.execute(f"DROP VIEW IF EXISTS {_q(logical)}")
+        cur.execute(f"DROP TABLE IF EXISTS {_q(logical)}")
+        cur.execute(f"CREATE VIEW {_q(logical)} AS SELECT * FROM {_q(physical)}")
         con.commit()
-        n = cur.execute(f"SELECT COUNT(*) FROM {_q(table)}").fetchone()[0]
     finally:
         con.close()
-    return {"table": table, "rows": n,
+    return {"table": table, "version": version, "rows": n,
             "columns": [{"name": c, "type": t} for c, t in zip(cols, types)]}
 
 
-def ingest(table: str, filename: str, raw: bytes) -> dict:
-    """解析上传文件（按魔数/扩展名分流）并在 analytics.db 建表，拒绝覆盖内置表。"""
+def parse_file(filename: str, raw: bytes) -> tuple:
+    """按魔数/扩展名分流解析为 (header, rows)；供 SQLite 与 PG 适配器复用。"""
+    if not raw:
+        raise ValueError("文件为空")
+    if len(raw) > MAX_BYTES:
+        raise ValueError(f"文件超过 {MAX_BYTES // 1024 // 1024}MB 上限")
+    kind = _detect(filename, raw)
+    if kind == "xlsx":
+        return _parse_xlsx(raw)
+    if kind == "xls":
+        return _parse_xls(raw)
+    if kind == "json":
+        return _parse_json(raw)
+    if kind == "tsv":
+        return _parse_delimited(raw, "\t")
+    return _parse_delimited(raw)
+
+
+def ingest(table: str, filename: str, raw: bytes, tenant_id: str = "demo") -> dict:
+    """解析上传文件并在 analytics.db 建版本化表，拒绝覆盖内置表。"""
     table = (table or "").strip()
     if not _IDENT.match(table):
         raise ValueError("表名需为字母/数字/下划线，字母或下划线开头，长度≤63")
     if table in _PROTECTED:
         raise ValueError(f"'{table}' 是内置表，禁止覆盖，请换个表名")
-    if not raw:
-        raise ValueError("文件为空")
-    if len(raw) > MAX_BYTES:
-        raise ValueError(f"文件超过 {MAX_BYTES // 1024 // 1024}MB 上限")
-
-    kind = _detect(filename, raw)
-    if kind == "xlsx":
-        header, rows = _parse_xlsx(raw)
-    elif kind == "xls":
-        header, rows = _parse_xls(raw)
-    elif kind == "json":
-        header, rows = _parse_json(raw)
-    elif kind == "tsv":
-        header, rows = _parse_delimited(raw, "\t")
-    else:
-        header, rows = _parse_delimited(raw)
-    return _build_table(table, header, rows)
+    header, rows = parse_file(filename, raw)
+    return _build_table(tenant_id, table, header, rows)
 
 
-def list_datasets() -> list:
-    """列出库中用户表：表名 + 行数 + 列（含类型）。"""
-    con = sqlite3.connect(config.DATA)
+def list_datasets(tenant_id: str = "demo") -> list:
+    """列出本租户当前逻辑表：表名 + 行数 + 列（含类型）。"""
+    tenant_id = _safe_tenant(tenant_id)
+    con = sqlite3.connect(config.analytics_path())
     con.row_factory = sqlite3.Row
     try:
-        tables = [r["name"] for r in con.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+        con.executescript(_REGISTRY)
         out = []
-        for t in tables:
-            cnt = con.execute(f"SELECT COUNT(*) FROM {_q(t)}").fetchone()[0]
-            cols = [{"name": r["name"], "type": r["type"]}
-                    for r in con.execute(f"PRAGMA table_info({_q(t)})")]
-            out.append({"table": t, "rows": cnt, "protected": t in _PROTECTED, "columns": cols})
+        seen = set()
+        for r in con.execute("SELECT logical_name, version, rows, columns_json FROM dataset_versions "
+                             "WHERE tenant_id=? AND is_current=1 ORDER BY logical_name", (tenant_id,)):
+            logical = r["logical_name"]
+            base = logical.split("__", 1)[1] if "__" in logical else logical
+            seen.add(logical)
+            out.append({"table": base, "logical_name": logical, "version": r["version"],
+                        "rows": r["rows"],
+                        "protected": base in _PROTECTED,
+                        "columns": json.loads(r["columns_json"]) if r["columns_json"] else []})
+        # 兼容版本化之前建的旧用户表（仅 demo 租户）
+        if tenant_id == "demo":
+            tables = [x["name"] for x in con.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' "
+                "AND name != 'dataset_versions' AND name NOT LIKE 'data__%' ORDER BY name")]
+            for t in tables:
+                if t in seen or t in _PROTECTED:
+                    continue
+                cnt = con.execute(f"SELECT COUNT(*) FROM {_q(t)}").fetchone()[0]
+                cols = [{"name": c["name"], "type": c["type"]}
+                        for c in con.execute(f"PRAGMA table_info({_q(t)})")]
+                out.append({"table": t, "logical_name": t, "version": 0, "rows": cnt,
+                            "protected": False, "columns": cols})
         return out
     finally:
         con.close()
+
+
+class SQLiteDatasetStore:
+    """默认数据集仓库：复用本模块解析 + 版本化建表；查询走 tools.db。"""
+
+    def ingest(self, tenant_id: str, table: str, filename: str, raw: bytes) -> dict:
+        return ingest(table, filename, raw, tenant_id=tenant_id)
+
+    def list(self, tenant_id: str = "demo") -> list:
+        return list_datasets(tenant_id)
+
+    def query(self, sql: str, limit: int = 500, tenant_id: str = "demo") -> dict:
+        from tools import db
+        return db.query(sql, limit=limit, tenant_id=tenant_id)
+
+    def schema_summary(self, tenant_id: str = "demo") -> str:
+        from tools import db
+        return db.schema_summary(tenant_id=tenant_id)

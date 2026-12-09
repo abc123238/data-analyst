@@ -16,9 +16,8 @@
 run(question):
     schema = 读 live schema                      # 运行时，schema 总是最新的
     plan   = planner.plan(question, schema)      # ① 规划
-    for 子问题 in plan:                            # ② 逐个探查
-        finding = explorer.investigate(...)
-    require_approval("发布报告")                  # ③ 人工闸门
+    findings = 并行探查(plan, concurrency=4)      # ② 并行探查（上下文隔离）
+    require_approval("发布报告")                  # ③ 人工闸门（非交互默认拒绝）
     report = reporter.compose(question, findings) # ④ 汇总
     return report
 ```

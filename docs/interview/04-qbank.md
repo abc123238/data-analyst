@@ -15,7 +15,7 @@
 源码：`loop.run(..., on_event=None)`，默认 no-op；`api/jobs._execute` 传入「写 SQLite + 刷心跳」的回调。
 
 **Q：运行时要 schema 有什么用？**
-简短：`schema_summary()` 每次运行时读 `sqlite_master`，所以上传的新表下一次分析自动可见。
+简短：`dataset_store.schema_summary(tenant_id)` 每次运行时读 `sqlite_master`（按租户过滤），所以上传的新表下一次分析自动可见。
 源码：`tools/db.py::schema_summary`；`api/datasets.py` 建表后无需通知分析链。
 
 ---
@@ -35,7 +35,7 @@
 源码：`agents/react.py` 两个类；`explorer.investigate` 按在线/离线选用。
 
 **Q：模型输出不是合法 JSON 怎么办？**
-简短：`extract_json` 用括号配对抽第一个完整结构；抽不到就收尾、走降级。
+简短：`extract_json` 用 `JSONDecoder.raw_decode` 从每个 `{`/`[` 起点试解析第一个完整结构；抽不到就收尾、走降级。
 源码：`agents/react.py::extract_json`、`LLMPolicy.next`。
 
 ---
@@ -70,7 +70,7 @@
 简短：最后一次成功。这样多步修正后拿到的是最终正确结果；全失败则保留最后错误。
 源码：`agents/explorer.py::_extract` 遍历全部 step 取最后状态。
 
-**Q：93.8% 的对照组公平吗？**
+**Q：91.9% 的对照组公平吗？**
 简短：公平。同循环、同策略，只改进「给不给读错重试的步数」。
 源码：`eval/repair_bench.py` 基线 `max_steps=1` vs 自纠错 `len+1`。
 
@@ -79,12 +79,12 @@
 ## 五、工具与安全
 
 **Q：只读 SQL 只靠关键词黑名单吗？**
-简短：不是，关键词只是早失败；硬边界是 `mode=ro` 只读连接 + 限行。
+简短：不是，关键词只是早失败；硬边界是 `mode=ro` 只读连接 + 连接级 authorizer + 限行。
 源码：`tools/db.py::classify`（词法）、`query`（`file:...?mode=ro` + `fetchmany(limit)`）。
 
 **Q：沙箱默认安全吗？**
-简短：默认进程级只是可用性兜底，不算安全沙箱；强隔离要 docker/e2b 且设为硬依赖。
-源码：`sandbox/executor.py::run_python` 自动降级；`backend_info` 报告可用性。
+简短：demo 的进程级只是可用性兜底，不算安全沙箱；企业模式已强制 docker/e2b 硬依赖，缺则 fail-closed。
+源码：`sandbox/executor.py::run_python`（demo 自动降级，`_require_isolation()` 下拒绝降级）；`backend_info` 报告可用性。
 
 **Q：环境变量白名单为什么重要？**
 简短：防止 API Key 等敏感变量被带进被执行代码里泄漏。
@@ -103,7 +103,7 @@
 源码：`llm/client.py::chat` 吞异常返回 None；`explorer` 据此回退模板。
 
 **Q：重试退避怎么算？**
-简短：`min(0.5*2^i, 4)`，0.5/1/2/4 秒封顶，避免雪崩。
+简短：只对 429/5xx/网络错误重试，`min(0.5*2^i, 4)`，0.5/1/2/4 秒封顶；有 `Retry-After` 按它等；4xx 直接失败。
 源码：`llm/client.py::_call`。
 
 **Q：调用树是怎么自动出来的？**
@@ -139,5 +139,5 @@
 源码：`api/jobs.py::requeue_stale`；`workers/runner.py::main`。
 
 **Q：这套能直接上大流量生产吗？**
-简短：不能。队列单 SQLite、鉴权仅可选 Bearer、无多租户、无断点续跑——适合演示/内网，扩展方向见限制一章。
+简短：不能直接上大流量。demo 是单 SQLite + 可选 Bearer；企业模式已切 Postgres/S3、RBAC + 租户隔离，但仍无分布式队列、多区域与断点续跑——适合内网/中等负载，扩展方向见限制一章。
 源码：`api/jobs.py`（单文件队列）、`api/app.py::_auth`（简单 Bearer）、`10-limitations.md`。
