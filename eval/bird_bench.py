@@ -10,10 +10,17 @@
 #
 # 运行：
 #   python -m eval.bird_bench --limit 20                  # 冒烟
-#   python -m eval.bird_bench --all --workers 8           # 全量
-#   python -m eval.bird_bench --all --mode repair         # 编译失败时定向重试
+#   python -m eval.bird_bench --all --workers 8           # 全量（单次生成基线）
+#   python -m eval.bird_bench --all --repair              # 编译失败时定向重试
+#   python -m eval.bird_bench --all --probe               # 按题检索库内真实值后再生成
+#   python -m eval.bird_bench --all --probe-empty         # 消融：同措辞但不给线索
+#   python -m eval.bird_bench --all --vote                # 3 候选按执行结果投票
+#
+# 注意：probe / probe-empty / vote 都是消融实验模式，实测增益落在提示词波动
+# 范围内（41.4%~43.4%），不要当成生产能力；详见 docs/07-evaluation.md 6.9 节。
 import json
 import pathlib
+import re
 import sqlite3
 import sys
 import threading
@@ -54,6 +61,37 @@ _PROMPT = """数据库表结构（列出每张表的行数、各列取值、外�
 - 只返回问题要求的那几列，不要附带没被问到的描述性列
 - 结果列顺序按问题要求的顺序排列
 - 问题没有明确要求时不要加 LIMIT"""
+
+_PROBE_PROMPT = """数据库表结构（列出每张表的行数、各列取值、外键关系）：
+{schema}
+
+以下线索是从这个数据库里**实际检索**出来的，优先采用其中出现的值与写法：
+{probe}
+
+问题：{question}
+{evidence}要求：
+- 只写一条只读 SQLite 查询
+- 列名可能含空格、括号、大小写混合，引用时必须用双引号
+- 线索里的大小写、代码值、占位符就是库里真实存法，必须照抄，不要按问题里的写法猜
+- 问「没有 / 未列出 / 未知」时，先看清线索里 NULL 与占位符各有多少，再决定用哪种
+- 只返回问题要求的那几列，顺序按问题要求；没有明确要求时不要加 LIMIT"""
+
+# 停用词：这些词在库里到处都是，检索出来只会挤占上下文
+_STOP = frozenset("""
+a an the and or but for with from by in on at of to as is are was were be been being
+do does did doing have has had having this that these those it its they them their
+what which who whom whose how when where why can could would should will shall may
+might must not no nor if then than so such very more most less least many much few
+each every any all some one two three first last there here about into over under
+between among per via using use used want need tell me please give list show find
+get please would like i'm i we you he she his her your our my me us them
+""".split())
+
+# 「没有某属性」类问题：这时候 NULL/占位符的分布比取值本身更重要
+_MISSING_RE = re.compile(
+    r"\b(no|without|not\s+(listed|recorded|specified|available|known)|"
+    r"null|missing|unknown|unspecified|none|never|lack|lacks|lacking|"
+    r"blank|empty|n/?a)\b", re.I)
 
 
 # ---------- 数据准备 ----------
@@ -156,6 +194,152 @@ def _value_hint(con: sqlite3.Connection, table: str, col: str, nrows: int) -> st
     except sqlite3.Error:
         pass
     return ""
+
+
+_PLACEHOLDERS = frozenset(
+    {"", "-", "--", "n/a", "na", "none", "null", "nil", "unknown",
+     "unspecified", "not available", "missing", "?", "-99", "0"})
+
+
+def probe_index(db_id: str) -> dict:
+    """按库缓存「可探查列」：低基数列的真实取值 + NULL/占位符频次。
+
+    只扫一次，之后 500 题共用。只收 ≤500 种取值的列：低基数给全量，
+    中等基数（如 card_games.watermark 有 161 种）也必须收——业务代码值
+    往往就藏在这里。再高的基数（姓名、日期、编号）匹配没有语义价值。
+    """
+    cache = _SCHEMA_CACHE / f"{db_id}_probe.json"
+    if cache.exists():
+        try:
+            return json.loads(cache.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    con = _connect(db_path(db_id))
+    cols = []
+    try:
+        tables = [r[0] for r in con.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' "
+            "AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+        for t in tables:
+            try:
+                nrows = con.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+            except sqlite3.Error:
+                continue
+            if nrows == 0:
+                continue
+            for c in con.execute(f'PRAGMA table_info("{t}")'):
+                name, typ = c[1], (c[2] or "").upper()
+                try:
+                    n = con.execute(
+                        f'SELECT COUNT(DISTINCT "{name}") FROM "{t}"').fetchone()[0]
+                except sqlite3.Error:
+                    continue
+                if n == 0 or n > 500:
+                    continue                       # 超高基数列不进索引
+                vals = []
+                if "CHAR" in typ or "TEXT" in typ or "CLOB" in typ or not typ:
+                    try:
+                        vals = [str(r[0]).replace("\n", " ").strip()[:40]
+                                for r in con.execute(
+                                    f'SELECT DISTINCT "{name}" FROM "{t}" '
+                                    f'WHERE "{name}" IS NOT NULL LIMIT 500')]
+                    except sqlite3.Error:
+                        pass
+                nulls = 0
+                ph = {}
+                if nrows <= 200_000:               # 全表分组只在中等规模表上做
+                    try:
+                        for v, cnt in con.execute(
+                                f'SELECT "{name}", COUNT(*) FROM "{t}" '
+                                f'GROUP BY "{name}"'):
+                            if v is None:
+                                nulls = cnt
+                            else:
+                                s = str(v).strip().lower()
+                                if s in _PLACEHOLDERS:
+                                    ph[s] = ph.get(s, 0) + cnt
+                    except sqlite3.Error:
+                        pass
+                if vals or nulls or ph:
+                    cols.append({"t": t, "c": name, "n": n,
+                                 "vals": vals, "nulls": nulls, "ph": ph})
+    finally:
+        con.close()
+    data = {"db_id": db_id, "cols": cols}
+    _SCHEMA_CACHE.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    return data
+
+
+def probe_of(db_id: str, question: str, evidence: str = "",
+             max_chars: int = 1700) -> str:
+    """按题目关键词检索真实库值，生成可回填提示词的线索。
+
+    严格只用「问题文本 + 库内容」，绝不接触 gold SQL 与 gold 结果——
+    否则探查就变成了偷看答案。
+    """
+    text = f"{question} {evidence}"
+    terms = []
+    for raw in re.findall(r"[A-Za-z][A-Za-z'-]{2,}", text):
+        w = raw.strip("'-")
+        if len(w) < 4 or w.lower() in _STOP or w in terms:
+            continue
+        terms.append(w)
+    terms = terms[:12]
+    if not terms:
+        return ""
+
+    idx = probe_index(db_id)
+    hits = []
+    for ti, term in enumerate(terms):
+        low = term.lower()
+        exact, loose = [], []
+        for col in idx["cols"]:
+            vals = col.get("vals") or []
+            name = f'"{col["t"]}"."{col["c"]}"'
+            same = [v for v in vals if v.lower() == low]
+            if same:
+                exact.append(f"{name} → {', '.join(repr(v) for v in same[:3])}")
+                continue
+            # 子串匹配最容易制造噪声（"line" 命中一长串邮箱/乱码），
+            # 只保留长度接近关键词、且不像邮箱/网址的值
+            inside = [v for v in vals
+                      if low in v.lower() and "@" not in v and "http" not in v.lower()
+                      and len(low) >= 5 and len(v) <= 2 * len(low) + 5]
+            if inside:
+                loose.append((len(inside),
+                              f"{name} → {', '.join(repr(v) for v in inside[:3])}"))
+        # 完全匹配（含大小写差异）远比子串匹配可信：后者常命中无关长文本
+        chosen = [f"完全匹配 {s}" for s in exact[:3]]
+        loose.sort(key=lambda x: -x[0])
+        chosen += [s for _, s in loose[:max(0, 3 - len(chosen))]]
+        if chosen:
+            hits.append((ti, f'  · 问题里的 "{term}"：' + "；".join(chosen)))
+
+    if _MISSING_RE.search(text):                   # 缺失语义题：额外给 NULL/占位分布
+        lines = []
+        for col in idx["cols"]:
+            nulls, ph = col.get("nulls", 0), col.get("ph") or {}
+            if nulls or ph:
+                parts = []
+                if nulls:
+                    parts.append(f"NULL {nulls} 行")
+                for k, v in sorted(ph.items(), key=lambda kv: -kv[1])[:2]:
+                    parts.append(f'"{k}" {v} 行')
+                lines.append(f'    "{col["t"]}"."{col["c"]}"：' + "，".join(parts))
+            if len(lines) >= 8:
+                break
+        if lines:
+            hits.append((99, "  · 题目问到「没有/未知」时，库里缺失值的真实分布：\n"
+                         + "\n".join(lines)))
+
+    if not hits:
+        return ""
+    hits.sort(key=lambda x: x[0])
+    out = "\n".join(h[1] for h in hits)
+    if len(out) > max_chars:                       # 宁可截断线索，也不要挤爆上下文
+        out = out[:max_chars].rsplit("\n", 1)[0] + "\n  …（线索已截断）"
+    return out
 
 
 def run_sql(path: pathlib.Path, sql: str, cap: int = 5000,
@@ -265,8 +449,17 @@ def solve(item: dict, llm: LLM, schema: str, path: pathlib.Path,
     user = ""
     if not use_gold:
         q, ev = item["question"], (item.get("evidence") or "").strip()
-        user = _PROMPT.format(schema=schema, question=q,
-                              evidence=f"业务定义：{ev}\n" if ev else "")
+        if mode in ("probe", "probe_empty"):
+            # probe_empty 是消融对照：提示词措辞完全相同，只是不注入线索。
+            # 用来分离「线索带来的收益」与「改提示词本身带来的波动」。
+            probe = probe_of(item["db_id"], q, ev) if mode == "probe" else ""
+            user = _PROBE_PROMPT.format(
+                schema=schema,
+                probe=probe or "（未检索到相关线索，按表结构写查询）",
+                question=q, evidence=f"业务定义：{ev}\n" if ev else "")
+        else:
+            user = _PROMPT.format(schema=schema, question=q,
+                                  evidence=f"业务定义：{ev}\n" if ev else "")
         sql = _extract_sql(llm.chat(_SYS, user, temperature=0.0))
     if not sql:
         return False, "no_sql", ""
@@ -298,11 +491,56 @@ def solve(item: dict, llm: LLM, schema: str, path: pathlib.Path,
             else (False, "mismatch", sql))
 
 
+def solve_vote(item: dict, llm: LLM, schema: str, path: pathlib.Path) -> tuple[bool, str, str, bool]:
+    """自一致性投票：3 条候选按执行结果聚类，取最大簇。
+
+    第一条用 temperature=0，与基线完全同条件；后两条用 0.7 提供多样性——
+    全用 0 会返回三条一样的 SQL，投票就失去意义。
+    返回 (是否等价, 归因, 选中的SQL, 任一候选命中即真的 oracle)。
+    """
+    q, ev = item["question"], (item.get("evidence") or "").strip()
+    user = _PROMPT.format(schema=schema, question=q,
+                          evidence=f"业务定义：{ev}\n" if ev else "")
+    candidates = []
+    for temp in (0.0, 0.7, 0.7):
+        sql = _extract_sql(llm.chat(_SYS, user, temperature=temp))
+        if not sql:
+            continue
+        if any(i.get("block") for i in sqlcheck.precheck(sql, db_path=path)):
+            continue
+        ok, rows, _ = run_sql(path, sql)
+        if ok:
+            candidates.append((sql, rows))
+
+    gok, gold_rows, _ = run_sql(path, item["SQL"])
+    if not gok:
+        return False, "gold_error", "", False
+    oracle = any(same_result(gold_rows, rows) for _, rows in candidates)
+    if not candidates:
+        return False, "no_candidate", "", oracle
+
+    clusters: list[tuple[list, list[tuple[str, list]]]] = []
+    for sql, rows in candidates:
+        for cl in clusters:
+            if same_result(cl[0], rows):
+                cl[1].append((sql, rows))
+                break
+        else:
+            clusters.append((rows, [(sql, rows)]))
+    best = max(clusters, key=lambda c: len(c[1]))   # 平局取最早出现的（即 temp=0 那条）
+    chosen_sql, chosen_rows = best[1][0]
+    ok = same_result(gold_rows, chosen_rows)
+    return ok, "ok" if ok else "vote_wrong", chosen_sql, oracle
+
+
 # ---------- 主流程 ----------
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    mode = "repair" if "--repair" in argv else "once"
+    mode = ("vote" if "--vote" in argv else
+            "repair" if "--repair" in argv else
+            "probe" if "--probe" in argv else
+            "probe_empty" if "--probe-empty" in argv else "once")
     workers = 8
     if "--workers" in argv:
         workers = max(1, int(argv[argv.index("--workers") + 1]))
@@ -336,9 +574,14 @@ def main(argv=None) -> int:
     t0 = time.time()
 
     def task(it: dict) -> dict:
+        oracle = False
         try:
-            ok, why, sql = solve(it, llm, schemas[it["db_id"]], paths[it["db_id"]],
-                                 mode, use_gold=use_gold)
+            if mode == "vote":
+                ok, why, sql, oracle = solve_vote(
+                    it, llm, schemas[it["db_id"]], paths[it["db_id"]])
+            else:
+                ok, why, sql = solve(it, llm, schemas[it["db_id"]],
+                                     paths[it["db_id"]], mode, use_gold=use_gold)
         except Exception as e:
             ok, why, sql = False, f"crash:{type(e).__name__}", ""
         with lock:
@@ -347,7 +590,10 @@ def main(argv=None) -> int:
             if done[0] % 20 == 0 or done[0] == len(items):
                 print(f"  {done[0]}/{len(items)}  用时 {time.time() - t0:.0f}s  "
                       f"已通过 {passed_n[0]}", flush=True)
-        return {**it, "ok": ok, "why": why, "pred": sql}
+        out = {**it, "ok": ok, "why": why, "pred": sql}
+        if mode == "vote":
+            out["oracle"] = oracle
+        return out
 
     with ThreadPoolExecutor(max_workers=workers) as ex:
         results = list(ex.map(task, items))
@@ -355,6 +601,9 @@ def main(argv=None) -> int:
     total = len(results)
     passed = sum(1 for r in results if r["ok"])
     print(f"\n执行准确率 EX：{passed}/{total} = {passed / total * 100:.1f}%")
+    if mode == "vote":
+        oracle = sum(1 for r in results if r.get("oracle"))
+        print(f"候选集 oracle（任一候选答对）：{oracle}/{total} = {oracle / total * 100:.1f}%")
 
     why = Counter(r["why"] for r in results if not r["ok"])
     if why:
