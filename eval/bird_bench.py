@@ -624,7 +624,7 @@ def solve_verified(item: dict, llm: LLM, schema: str,
         idx = cands.index(majority) + 1       # 验证器答非所问 → 退回多数投票
         why = "verify_fallback"
     else:
-        why = "ok"
+        why = "mismatch"                      # 选了但选错，别再标成 ok
     chosen_sql, chosen_rows = cands[idx - 1]
     ok = same_result(gold, chosen_rows)
     return ok, "ok" if ok else why, chosen_sql, oracle, majority_ok
