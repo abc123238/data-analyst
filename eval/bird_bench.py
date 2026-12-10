@@ -42,14 +42,17 @@ _SCHEMA_CACHE = _DATA / "_schema"
 _SYS = ("你是 SQLite 专家。根据给定的表结构和问题，写一条只读查询。"
         '只输出 JSON：{"sql":"..."}，不要任何解释。')
 
-_PROMPT = """数据库表结构：
+_PROMPT = """数据库表结构（列出每张表的行数、各列取值、外键关系）：
 {schema}
 
 问题：{question}
 {evidence}要求：
 - 只写一条只读 SQLite 查询
 - 列名可能含空格、括号、大小写混合，引用时必须用双引号，例如 "Free Meal Count (Ages 5-17)"
-- 结果列的顺序按问题要求的顺序排列
+- 问题里提到的类别描述（如 Unified School District、female），先在「取值」里找对应的代码值再用
+- 跨表时按外键关系连接，不要臆造关联列
+- 只返回问题要求的那几列，不要附带没被问到的描述性列
+- 结果列顺序按问题要求的顺序排列
 - 问题没有明确要求时不要加 LIMIT"""
 
 
@@ -88,10 +91,13 @@ def _connect(path: pathlib.Path) -> sqlite3.Connection:
 
 
 def schema_of(db_id: str) -> str:
-    """表名 + 列名 + 类型 + 一个样例值；结果按库缓存。
+    """表名 + 列名 + 类型 + 取值提示 + 外键关系；结果按库缓存。
 
-    样例值是关键：BIRD 的列名大量是缩写（NumTstTakr、rtype），
-    只看列名猜不出含义，一个真实值就能让模型判断对。
+    两件事决定模型能不能猜对：
+      1. 外键——库本身定义了关联关系，不给它，模型只能瞎猜哪两列能连；
+      2. 值域——BIRD 的题常问「某类学校 / 某状态」，而 gold 用的是代码值
+         （DOC=54 表示 Unified）。只给一个样例值时模型根本看不出映射，
+         低基数列直接给全部取值，它才能自己反推出来。
     """
     cache = _SCHEMA_CACHE / f"{db_id}.txt"
     if cache.exists():
@@ -103,23 +109,25 @@ def schema_of(db_id: str) -> str:
             " ORDER BY name")]
         blocks = []
         for t in tables:
+            try:
+                nrows = con.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
+            except sqlite3.Error:
+                nrows = 0
             cols = list(con.execute(f'PRAGMA table_info("{t}")'))
-            lines = [f'表 "{t}"（{len(cols)} 列）']
+            lines = [f'表 "{t}"（{len(cols)} 列，{nrows} 行）']
             for c in cols:
                 name, typ = c[1], (c[2] or "").strip()
-                sample = ""
-                try:
-                    row = con.execute(
-                        f'SELECT "{name}" FROM "{t}" WHERE "{name}" IS NOT NULL LIMIT 1').fetchone()
-                    if row and row[0] is not None:
-                        s = str(row[0]).replace("\n", " ")[:24]
-                        sample = f"  例: {s}"
-                except sqlite3.Error:
-                    pass
                 pk = " PK" if c[5] else ""
-                lines.append(f'  "{name}" {typ}{pk}{sample}')
+                lines.append(f'  "{name}" {typ}{pk}{_value_hint(con, t, name, nrows)}')
             blocks.append("\n".join(lines))
+
+        fks = []
+        for t in tables:
+            for r in con.execute(f'PRAGMA foreign_key_list("{t}")'):
+                fks.append(f'  "{t}"."{r[3]}" = "{r[2]}"."{r[4]}"')
         text = "\n\n".join(blocks)
+        if fks:
+            text += "\n\n外键关系（连接用）：\n" + "\n".join(sorted(set(fks)))
     finally:
         con.close()
     _SCHEMA_CACHE.mkdir(parents=True, exist_ok=True)
@@ -127,15 +135,53 @@ def schema_of(db_id: str) -> str:
     return text
 
 
-def run_sql(path: pathlib.Path, sql: str, cap: int = 5000) -> tuple[bool, list, str | None]:
+def _value_hint(con: sqlite3.Connection, table: str, col: str, nrows: int) -> str:
+    """低基数列给全部取值（≤8 个），中基数给一个样例，高基数（邮箱、人名、日期）不给——
+    那些值对判断语义沒有帮助，只会挤占上下文。"""
+    try:
+        n = con.execute(f'SELECT COUNT(DISTINCT "{col}") FROM "{table}"').fetchone()[0]
+        if not n:
+            return ""
+        if n <= 8 and nrows <= 500_000:
+            vals = [r[0] for r in con.execute(
+                f'SELECT DISTINCT "{col}" FROM "{table}" WHERE "{col}" IS NOT NULL LIMIT 8')]
+            shown = ", ".join(str(v).replace("\n", " ")[:20] for v in vals)
+            return f"  取值: {shown}"
+        if n > 200:
+            return f"  （{n} 种取值）"
+        row = con.execute(
+            f'SELECT "{col}" FROM "{table}" WHERE "{col}" IS NOT NULL LIMIT 1').fetchone()
+        if row and row[0] is not None:
+            return f"  例: {str(row[0]).replace(chr(10), ' ')[:24]}（{n} 种）"
+    except sqlite3.Error:
+        pass
+    return ""
+
+
+def run_sql(path: pathlib.Path, sql: str, cap: int = 5000,
+            timeout: float = 20.0) -> tuple[bool, list, str | None]:
+    """执行查询；超时用 progress handler 中断。
+
+    没有超时保护时，一条误写的大表连接会让整个并发队列停在那里——
+    评测跑不完，且失败原因会被记成「卡住」而不是「答错」。
+    """
     con = _connect(path)
+    deadline = time.time() + timeout
+
+    def _guard():
+        return 1 if time.time() > deadline else 0
+
+    con.set_progress_handler(_guard, 20000)      # 每 2 万条虚拟机指令检查一次
     try:
         cur = con.execute(sql)
         rows = cur.fetchmany(cap)
         return True, [tuple(r) for r in rows], None
+    except sqlite3.OperationalError as e:
+        why = "timeout" if "interrupt" in str(e).lower() else str(e)
+        return False, [], why
     except sqlite3.Error as e:
         return False, [], str(e)
-    except Exception as e:                       # 超长查询、非法语句等
+    except Exception as e:                       # 非法语句等
         return False, [], f"{type(e).__name__}: {e}"
     finally:
         con.close()
@@ -208,22 +254,22 @@ def _extract_sql(text: str | None) -> str:
 
 
 def solve(item: dict, llm: LLM, schema: str, path: pathlib.Path,
-          mode: str, use_gold: bool = False) -> tuple[bool, str]:
-    """返回 (是否与 gold 等价, 失败归因)。
+          mode: str, use_gold: bool = False) -> tuple[bool, str, str]:
+    """返回 (是否与 gold 等价, 失败归因, 实际使用的 SQL)。
 
     use_gold=True 时不调模型，直接把标注 SQL 当预测跑一遍：
     用来验证评测管道本身（提取/校验/执行/比对）没有 bug——
     如果 gold 自己都过不了，说明问题在管道而不在模型。
     """
-    if use_gold:
-        sql = item["SQL"]
-    else:
+    sql = item["SQL"] if use_gold else ""
+    user = ""
+    if not use_gold:
         q, ev = item["question"], (item.get("evidence") or "").strip()
         user = _PROMPT.format(schema=schema, question=q,
                               evidence=f"业务定义：{ev}\n" if ev else "")
         sql = _extract_sql(llm.chat(_SYS, user, temperature=0.0))
     if not sql:
-        return False, "no_sql"
+        return False, "no_sql", ""
 
     issues = [i for i in sqlcheck.precheck(sql, db_path=path) if i.get("block")]
     if issues and mode == "repair":
@@ -231,10 +277,10 @@ def solve(item: dict, llm: LLM, schema: str, path: pathlib.Path,
                "按报错修正后重新给出完整 SQL。")
         sql = _extract_sql(llm.chat(_SYS, fix, temperature=0.0))
         if not sql:
-            return False, "repair_no_sql"
+            return False, "repair_no_sql", ""
         issues = [i for i in sqlcheck.precheck(sql, db_path=path) if i.get("block")]
     if issues:
-        return False, "compile_error"
+        return False, "compile_error", sql
 
     ok, rows, err = run_sql(path, sql)
     if not ok and mode == "repair":
@@ -243,12 +289,13 @@ def solve(item: dict, llm: LLM, schema: str, path: pathlib.Path,
         sql = _extract_sql(llm.chat(_SYS, fix, temperature=0.0))
         ok, rows, err = run_sql(path, sql) if sql else (False, [], "no_sql")
     if not ok:
-        return False, "exec_error"
+        return False, "exec_error", sql
 
     gok, gold_rows, _ = run_sql(path, item["SQL"])
     if not gok:
-        return False, "gold_error"
-    return (True, "ok") if same_result(gold_rows, rows) else (False, "mismatch")
+        return False, "gold_error", sql
+    return ((True, "ok", sql) if same_result(gold_rows, rows)
+            else (False, "mismatch", sql))
 
 
 # ---------- 主流程 ----------
@@ -290,17 +337,17 @@ def main(argv=None) -> int:
 
     def task(it: dict) -> dict:
         try:
-            ok, why = solve(it, llm, schemas[it["db_id"]], paths[it["db_id"]],
-                            mode, use_gold=use_gold)
+            ok, why, sql = solve(it, llm, schemas[it["db_id"]], paths[it["db_id"]],
+                                 mode, use_gold=use_gold)
         except Exception as e:
-            ok, why = False, f"crash:{type(e).__name__}"
+            ok, why, sql = False, f"crash:{type(e).__name__}", ""
         with lock:
             done[0] += 1
             passed_n[0] += bool(ok)
             if done[0] % 20 == 0 or done[0] == len(items):
                 print(f"  {done[0]}/{len(items)}  用时 {time.time() - t0:.0f}s  "
                       f"已通过 {passed_n[0]}", flush=True)
-        return {**it, "ok": ok, "why": why}
+        return {**it, "ok": ok, "why": why, "pred": sql}
 
     with ThreadPoolExecutor(max_workers=workers) as ex:
         results = list(ex.map(task, items))
