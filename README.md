@@ -23,10 +23,14 @@ python -m agents.selftest_repair
 # 6) 静态校验自测（语法/列名/笛卡尔积在编译期拦住）
 python -m agents.selftest_sqlcheck
 
-# 7) 容错自测（策略崩溃/工具报错/未知工具/LLM 失败降级）
+# 7) 外部基准（BIRD Mini-Dev，500 题 / 11 个真实库；需先下载数据集，见 docs/07）
+python -m eval.bird_bench --all --workers 8
+python -m eval.bird_bench --gold        # 用官方标注 SQL 自检评测器（应为 500/500）
+
+# 8) 容错自测（策略崩溃/工具报错/未知工具/LLM 失败降级）
 python -m agents.selftest_fault
 
-# 8) 指标管线自测（模拟 LLM 调用，验证 token/成本/延迟聚合）
+# 9) 指标管线自测（模拟 LLM 调用，验证 token/成本/延迟聚合）
 python -m telemetry.selftest
 ```
 
@@ -92,6 +96,7 @@ eval/
   selfcheck_bench.py 语义错检出与定向重写：变异集召回/误报 + 盲改对照
   repair_bench.py    修复循环基准：故障注入，验证重试与终止条件（构造值，不作能力指标）
   judge.py           LLM-as-judge 报告评分（离线规则兜底）
+  bird_bench.py      外部基准：BIRD Mini-Dev 500 题，执行准确率 EX（唯一有外部效度的指标）
   golden.json        金标准问题集
 api/
   app.py             FastAPI 服务：create_app()，全端点鉴权/租户隔离；/health /analyze /analyze/async /jobs /ticket /events /datasets /reports
@@ -147,6 +152,7 @@ requirements-api.txt / requirements-optional.txt  可选依赖（FastAPI / MCP�
 | MCP 工具层 | `tools/mcp_servers.py`：db / py 两个 FastMCP server（只读 SQL、沙箱执行） |
 | sandbox | `sandbox/executor.py`：可插拔后端 process/docker/e2b；docker 容器 `--network=none --memory --cpus --read-only` 真隔离；demo 不可用自动降级 process，企业模式强制 docker/e2b、缺则 fail-closed；环境变量白名单（不泄漏 Key）、超时、SQL 只读连接+限行 |
 | eval flywheel | `eval/run_eval.py`：① 金标准回归（36 条 / 6 类，含 6 条留出，按 dims 逐维度比对独立真值，双路交叉校验）② 语义错检出与定向重写（8 条语义变异：检出 **8/8**、正确查询误报 **0/4**；带偏差重写 **8/8** vs 盲改 **3/8**）③ 报告质量评审（双口径：离线规则 rubric 均值 5.00/5；在线 LLM-as-judge 均值 4.42~4.44/5、≥4 分 36/36）；`scripts/record_golden.py` 录制真实模型结果、`python -m eval.run_eval --replay` 离线回放。`eval/repair_bench.py` 仅作修复循环的终止条件测试，其成功率是作者预写 SQL 序列的构造值，**不作为能力指标** |
+| 外部基准 | `eval/bird_bench.py`：BIRD Mini-Dev **500 题 / 11 个真实跨领域库**，执行准确率 **41.4%**（207/500）；`--gold` 用官方标注 SQL 自检评测器得 **500/500**，证明判分逻辑不误判；`--repair` 42.4%（+1.0pt——陌生库取不到语义层真值快照，断言退化为「结果非空」，修复层基本失效）。与自造库 36/36 相差 **58pt**，这个差距才是「自测满分」的虚高幅度 |
 | OTel tracing | `telemetry/otel.py`：pipeline/planner/explorer/reporter/tool/llm 全链路 span（父子链、耗时、状态）落 JSONL；配 `OTEL_EXPORTER_OTLP_ENDPOINT` 即实时发往 Jaeger |
 | Metrics | token / 成本 / 延迟直方图 / 工具调用成功率 → `metrics.json`；`record_llm` 从 API usage 采集 |
 | HITL | `hitl/gate.py` + `runtime/loop.py`：报告发布前过闸；交互式 y/N，非交互默认拒绝，`--yes`/`HITL=auto` 显式放行 |
