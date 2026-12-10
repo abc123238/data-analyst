@@ -23,14 +23,22 @@ python -m agents.selftest_repair
 # 6) 静态校验自测（语法/列名/笛卡尔积在编译期拦住）
 python -m agents.selftest_sqlcheck
 
+# 6b) 自动语义层自测（描述文件解析、按库分流、租户隔离，共 25 项）
+python -m semantics.selftest_auto
+python -m semantics.selftest_context
+
 # 7) 外部基准（BIRD Mini-Dev，500 题 / 11 个真实库；需先下载数据集，见 docs/07）
 python -m eval.bird_bench --all --workers 8
 python -m eval.bird_bench --gold        # 用官方标注 SQL 自检评测器（应为 500/500）
-# 消融实验（增益均落在提示词波动带内，详见 docs/07 第 6.9–6.11 节）
+# 前一轮消融（全部落在提示词波动带内，详见 docs/07 第 6.9–6.11 节）
 python -m eval.bird_bench --all --repair        # 错误重写 42.4%
 python -m eval.bird_bench --all --probe         # 库值探查线索 42.8%（已证伪）
 python -m eval.bird_bench --all --probe-empty   # 同措辞无线索 43.2%（归因对照）
 python -m eval.bird_bench --all --vote          # 三候选投票 43.4%，oracle 52.2%
+# 可归因增益（官方列描述语义块 + 4 候选验证器，详见 6.12–6.13）
+python -m eval.bird_bench --all --semantic        # 语义块 45.0%
+python -m eval.bird_bench --all --semantic-empty  # 同模板无语义块 42.0%（净 +3.0pt）
+python -m eval.bird_bench --all --verify          # 51.8%，同批投票 48.0%，oracle 57.8%
 
 # 8) 容错自测（策略崩溃/工具报错/未知工具/LLM 失败降级）
 python -m agents.selftest_fault
@@ -75,9 +83,14 @@ agents/
   sqlcheck.py        静态校验：EXPLAIN 编译期拦语法/列名/笛卡尔积
   selftest_repair.py 自纠错自测：错误 SQL → 观察回灌 → 定向重写 / 模板兜底
   selftest_fault.py  容错自测：策略崩溃/工具报错/未知工具/LLM 降级
-semantics/           指标口径唯一真值源（JSON，零依赖）
+semantics/           指标口径唯一真值源（JSON，零依赖）+ 外部库自动语义层
   metrics.json       指标定义、维度、join 基数、枚举值、时间窗规则
   loader.py          prompt_block() 注入提示词 / truth_context() 供断言取基准
+  auto.py            解析 database_description/*.csv 生成按题裁剪的语义块；
+                     无描述文件时从 SQLite 抽值域/外键兜底
+  context.py         按库分流：内置库走 metrics.json，外部库走描述/值域；
+                     租户可见表复用 tools.db 白名单
+  selftest_auto.py / selftest_context.py  自动语义层 25 项本地自测
 skills/              SKILL.md 渐进加载（规划只看索引，用到才读正文）
   loader.py
   revenue-trend/SKILL.md
@@ -148,7 +161,7 @@ requirements-api.txt / requirements-optional.txt  可选依赖（FastAPI / MCP�
 | 热点能力 | 本项目的落点 |
 |---|---|
 | agent loop | `agents/react.py`：ReAct tool-calling 循环，策略与工具执行解耦；在线 LLM 决策、离线 Scripted 策略跑同一套循环，带最大步数与终止条件 |
-| 语义层 | `semantics/metrics.json`：指标口径（营收=SUM(amount) WHERE status='completed'）、维度与 join 基数、枚举值、时间窗规则的唯一真值源；`prompt_block()` 注入提示词约束生成，`truth_context()` 供结果断言取基准——生成与校验共用一份定义，不漂移 |
+| 语义层 | `semantics/metrics.json`：指标口径（营收=SUM(amount) WHERE status='completed'）、维度与 join 基数、枚举值、时间窗规则的唯一真值源；`prompt_block()` 注入提示词约束生成，`truth_context()` 供结果断言取基准——生成与校验共用一份定义，不漂移。`semantics/auto.py` + `context.py` 让外部库/上传数据集自动获得语义块：优先读 `database_description/*.csv` 的人工列含义与代码值，没有则从 SQLite 抽值域/外键兜底；`runtime/loop.py` 按库分流，内置库行为不变，外部库改走 `free-query` 通用查询，不再硬注入零售口径 |
 | SQL 静态校验 | `agents/sqlcheck.py`：执行前用 SQLite `EXPLAIN` 编译语句（不执行）拦语法/表名/列名/函数名错，并检测隐式笛卡尔积；命中即返回错误观察，省掉一次模型往返 |
 | SQL 自纠错 | 分三层：编译期拦结构性错（`sqlcheck`）→ 结果不变量抓「能跑但算错」的语义错（`agents/verify.py`：守恒/量级/覆盖/计数）→ 带偏差定向重写（`explorer._rewrite`），模板仅作最后兜底。finding 用 `repair_mode` 区分 `repaired`/`fellback`，**模板兜底不计入模型修复** |
 | 全链路容错 | LLM 超时+指数退避重试；策略崩溃→降级结束；工具/未知工具报错→观察回灌不崩；**LLM 失败自动回退模板策略**；单子问题失败隔离不拖垮整体 |
@@ -157,7 +170,7 @@ requirements-api.txt / requirements-optional.txt  可选依赖（FastAPI / MCP�
 | MCP 工具层 | `tools/mcp_servers.py`：db / py 两个 FastMCP server（只读 SQL、沙箱执行） |
 | sandbox | `sandbox/executor.py`：可插拔后端 process/docker/e2b；docker 容器 `--network=none --memory --cpus --read-only` 真隔离；demo 不可用自动降级 process，企业模式强制 docker/e2b、缺则 fail-closed；环境变量白名单（不泄漏 Key）、超时、SQL 只读连接+限行 |
 | eval flywheel | `eval/run_eval.py`：① 金标准回归（36 条 / 6 类，含 6 条留出，按 dims 逐维度比对独立真值，双路交叉校验）② 语义错检出与定向重写（8 条语义变异：检出 **8/8**、正确查询误报 **0/4**；带偏差重写 **8/8** vs 盲改 **3/8**）③ 报告质量评审（双口径：离线规则 rubric 均值 5.00/5；在线 LLM-as-judge 均值 4.42~4.44/5、≥4 分 36/36）；`scripts/record_golden.py` 录制真实模型结果、`python -m eval.run_eval --replay` 离线回放。`eval/repair_bench.py` 仅作修复循环的终止条件测试，其成功率是作者预写 SQL 序列的构造值，**不作为能力指标** |
-| 外部基准 | `eval/bird_bench.py`：BIRD Mini-Dev **500 题 / 11 个真实跨领域库**，执行准确率 **41.4%**（207/500）；`--gold` 用官方标注 SQL 自检评测器得 **500/500**，证明判分逻辑不误判。与自造库 36/36 相差 **58pt**，这个差距才是「自测满分」的虚高幅度。四种消融（`--repair` 42.4% / `--probe` 42.8% / `--probe-empty` 43.2% / `--vote` 43.4%）**全部落在提示词波动带内，不算增益**；唯一新信号是投票的候选集 oracle **52.2%**（261/500），说明瓶颈在「从候选里挑对」而不是生成 |
+| 外部基准 | `eval/bird_bench.py`：BIRD Mini-Dev **500 题 / 11 个真实跨领域库**。单轮基线 **41.4%**（207/500），`--gold` 用官方标注 SQL 自检评测器得 **500/500**。官方列描述语义块 `--semantic` **45.0%**（同模板对照 42.0%，净 **+3.0pt** 可归因）；`--verify` 语义块 + 4 候选 + 验证器 **51.8%**（259/500，同批多数投票 48.0%，净 **+3.8pt**，oracle 57.8%）。前一轮四种消融（`--repair`/`--probe`/`--probe-empty`/`--vote`）**全部落在提示词波动带内，不算增益**。与自造库 36/36 相差 **58pt**，这个差距才是「自测满分」的虚高幅度 |
 | OTel tracing | `telemetry/otel.py`：pipeline/planner/explorer/reporter/tool/llm 全链路 span（父子链、耗时、状态）落 JSONL；配 `OTEL_EXPORTER_OTLP_ENDPOINT` 即实时发往 Jaeger |
 | Metrics | token / 成本 / 延迟直方图 / 工具调用成功率 → `metrics.json`；`record_llm` 从 API usage 采集 |
 | HITL | `hitl/gate.py` + `runtime/loop.py`：报告发布前过闸；交互式 y/N，非交互默认拒绝，`--yes`/`HITL=auto` 显式放行 |
