@@ -93,10 +93,15 @@ def _rewrite(sub: dict, schema: str, guide: str, tools: dict, llm,
 
 
 def _truth(tenant_id: str) -> dict:
-    """断言基准：优先取语义层快照，不可用时返回零值（断言侧会跳过守恒校验）。"""
+    """断言基准：只有内置零售库才有业务真值，其它库返回零值（跳过守恒校验）。
+
+    走统一分流入口，避免未显式传 ctx 的调用方（自测、回放）在外部库上
+    仍然拿到「总营收」这类零售口径，把不相干的断言塞进结果校验。
+    """
     try:
-        from semantics import loader as metrics
-        return metrics.truth_context(tenant_id)
+        import config
+        from semantics import context as sem_context
+        return sem_context.truth_context(tenant_id, config.analytics_path())
     except Exception:
         return {"total_revenue": 0.0, "total_count": 0, "span": (0, "", "")}
 
@@ -141,6 +146,15 @@ def investigate(sub: dict, schema: str, skill: dict | None, llm=None, verbose: b
     tools = _bound_tools(tenant_id)
     ctx = ctx if ctx is not None else _truth(tenant_id)
 
+    if name == "free-query" and not online:
+        # 外部数据集没有任何预置 SQL 模板，离线时不能凭空猜一条查询。
+        # 明确降级，好过把 None 丢给 run_sql 制造一条看不懂的报错。
+        return {"sub_question": sub["sub_question"], "skill": name, "sql": None,
+                "columns": [], "rows": [],
+                "summary": "外部数据集需在线模型按表结构与列口径生成 SQL（离线无预置模板）",
+                "steps": 0, "stopped": "offline_external", "degraded": True,
+                "coverage_fixed": False, "repair_mode": "none"}
+
     if name != "overview" and online:
         res, rows, cols, used_sql, err = _run(sub, schema, guide, tools,
                                               react.LLMPolicy(llm, schema=schema, guide=guide), verbose)
@@ -152,7 +166,10 @@ def investigate(sub: dict, schema: str, skill: dict | None, llm=None, verbose: b
             res, rows, cols, used_sql, err = _run(sub, schema, guide, tools,
                                                   react.ScriptedPolicy(_SKILL_SQL.get(name)), verbose)
 
-        issues = _check(name, rows, ctx, sub["sub_question"])
+        # free-query 走的是外部库：没有总量/跨度真值，也没有模板可兜底，
+        # 断言里只剩「结果为空」一条，触发重写闭环没有收益，直接采用结果。
+        issues = ([] if name == "free-query"
+                  else _check(name, rows, ctx, sub["sub_question"]))
         if issues:
             if verbose:
                 print("  [断言] " + "；".join(i["detail"] for i in issues))

@@ -61,6 +61,20 @@ def _normalize(arr) -> list | None:
     return uniq
 
 
+def plan_external(question: str, schema: str, llm=None, context: str = "") -> list:
+    """外部库/上传数据集的规划：不做技能映射，只派一个通用查询子任务。
+
+    内置的四个技能全部绑定零售表（orders / order_items），换库后照旧映射
+    必然去查不存在的表。外部库没有预置模板，直接把「问题 + 表结构 + 语义块」
+    交给 explorer 的 LLMPolicy 写 SQL —— 这与 BIRD 评测里验证过 45.0% 的
+    生成路径是同一套输入，语义块在这里才真正能起作用。
+    """
+    task = question.strip()
+    if context:
+        task += "\n请优先采信上面的列含义与取值口径。"
+    return [{"id": 1, "skill": "free-query", "sub_question": task}]
+
+
 def _keyword_plan(question: str) -> list:
     q = question
     sub = [{"id": 1, "skill": "overview",

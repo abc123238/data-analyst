@@ -45,10 +45,15 @@ def _tenant(tenant_id: str) -> str:
     return t
 
 
-def _allowed_tables(tenant_id: str) -> set[str]:
-    """当前租户可读的表/视图：内置表 + 本租户逻辑视图（demo 含旧表）。"""
+def _allowed_tables(tenant_id: str, db_path=None) -> set[str]:
+    """当前租户可读的表/视图：内置表 + 本租户逻辑视图（demo 含旧表）。
+
+    db_path 供语义层复用同一份白名单（避免两处各写一份可见性规则导致越权），
+    默认仍取内置库，query() 的行为不变。
+    """
     tenant = _tenant(tenant_id)
-    con = sqlite3.connect(f"file:{config.analytics_path().as_posix()}?mode=ro", uri=True)
+    path = db_path or config.analytics_path()
+    con = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
     try:
         names = [r[0] for r in con.execute(
             "SELECT name FROM sqlite_master WHERE type IN ('table','view')")]

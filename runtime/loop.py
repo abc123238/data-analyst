@@ -8,8 +8,10 @@ from telemetry.otel import span, incr, observe
 from hitl.gate import require_approval
 from agents import planner, explorer, reporter
 from semantics import loader as metrics
+from semantics import context as sem_context
 from skills import loader
 from storage.factory import get_dataset_store
+import config
 
 
 def _concurrency(n: int) -> int:
@@ -63,13 +65,24 @@ def run(question: str, llm=None, auto_approve: bool = False, verbose: bool = Tru
     with span("pipeline", question=question, tenant_id=tenant_id):
         schema = get_dataset_store().schema_summary(tenant_id=tenant_id)
 
-        # 语义层：口径只在这里定义一次，生成与校验共用同一份定义
+        # 语义层：口径只在这里定义一次，生成与校验共用同一份定义。
+        # 内置零售库走 metrics.json（行为不变）；外部库/上传数据集自动从
+        # database_description 或 SQLite 值域生成，不再硬注入零售口径。
         with span("semantics"):
-            truth = metrics.truth_context(tenant_id)
-            sem_text = metrics.prompt_block(truth.get("span"))
+            db_path = config.analytics_path()
+            truth = sem_context.truth_context(tenant_id, db_path)
+            sem_text, sem_source = sem_context.semantic_text(
+                question, db_path, tenant_id=tenant_id,
+                span=truth.get("span"))
+            if verbose:
+                log(f"  [语义层] 来源 {sem_source}，{len(sem_text)} 字符")
 
         with span("planner"):
-            plan = planner.plan(question, schema, llm, verbose=verbose, context=sem_text)
+            if sem_source.startswith("auto:"):
+                # 外部库没有内置技能模板，改走通用查询（否则会去查 orders）
+                plan = planner.plan_external(question, schema, llm, context=sem_text)
+            else:
+                plan = planner.plan(question, schema, llm, verbose=verbose, context=sem_text)
         log(f"规划出 {len(plan)} 个子问题：")
         for p in plan:
             log(f"  - [{p['skill']}] {p['sub_question']}")
