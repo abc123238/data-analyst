@@ -4,6 +4,31 @@ import os
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent
+
+
+def _load_dotenv(path: pathlib.Path | None = None) -> None:
+    """把项目根的 .env 灌进进程环境；已在 shell 里设置的变量优先，不被覆盖。
+
+    零依赖实现：只认 KEY=VALUE，# 开头为注释。文件缺失或某行格式不对就跳过，
+    本地配置问题不该阻断启动。放在这里而不是各入口，是因为所有模块都会先 import config。
+    """
+    p = path or (ROOT / ".env")
+    try:
+        lines = p.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return
+    for line in lines:
+        s = line.strip()
+        if not s or s.startswith("#") or "=" not in s:
+            continue
+        k, v = s.split("=", 1)
+        k, v = k.strip(), v.strip().strip('"').strip("'")
+        if k and v and k not in os.environ:
+            os.environ[k] = v
+
+
+_load_dotenv()
+
 DATA = ROOT / "data" / "analytics.db"
 REPORTS = ROOT / "reports"
 JOBS = ROOT / "data" / "jobs.db"       # 异步任务与事件日志（运行历史）
