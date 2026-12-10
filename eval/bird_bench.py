@@ -39,6 +39,7 @@ sys.path.insert(0, str(_ROOT))
 
 from agents import sqlcheck
 from llm.client import LLM
+from semantics import auto as auto_sem
 
 _DATA = _ROOT / "data" / "bird"
 _QUESTIONS = _DATA / "mini_dev_sqlite.jsonl"
@@ -61,6 +62,25 @@ _PROMPT = """数据库表结构（列出每张表的行数、各列取值、外�
 - 只返回问题要求的那几列，不要附带没被问到的描述性列
 - 结果列顺序按问题要求的顺序排列
 - 问题没有明确要求时不要加 LIMIT"""
+
+_SEMANTIC_PROMPT = """数据库表结构（列出每张表的行数、各列取值、外键关系）：
+{schema}
+
+{semantic}
+
+问题：{question}
+{evidence}要求：
+- 只写一条只读 SQLite 查询
+- 列名可能含空格、括号、大小写混合，引用时必须用双引号，例如 "Free Meal Count (Ages 5-17)"
+- 列含义与取值口径段是数据库自带的人工说明，优先级高于你自己对列名的猜测
+- 问「没有 / 未列出 / 未知」时，按取值口径里给出的代码值或 NULL 处理，不要凭字面猜
+- 涉及比率、年龄、金额时，若口径段给出了公式（如 Excellence Rate = A / B），必须照公式算
+- 跨表时按外键关系连接，不要臆造关联列
+- 只返回问题要求的那几列，不要附带没被问到的描述性列
+- 结果列顺序按问题要求的顺序排列
+- 问题没有明确要求时不要加 LIMIT"""
+
+_SEMANTIC_EMPTY = "（本库没有额外列含义说明，按表结构写查询）"
 
 _PROBE_PROMPT = """数据库表结构（列出每张表的行数、各列取值、外键关系）：
 {schema}
@@ -199,6 +219,21 @@ def _value_hint(con: sqlite3.Connection, table: str, col: str, nrows: int) -> st
 _PLACEHOLDERS = frozenset(
     {"", "-", "--", "n/a", "na", "none", "null", "nil", "unknown",
      "unspecified", "not available", "missing", "?", "-99", "0"})
+
+
+_DESC_CACHE: dict[str, dict] = {}
+
+
+def descriptions_of(db_id: str) -> dict:
+    """库自带的人工列描述（database_description/*.csv），按库缓存。"""
+    if db_id not in _DESC_CACHE:
+        _DESC_CACHE[db_id] = auto_sem.load_descriptions(db_path(db_id).parent)
+    return _DESC_CACHE[db_id]
+
+
+def semantic_of(item: dict, db_id: str) -> str:
+    return auto_sem.build_block(descriptions_of(db_id), item["question"],
+                                item.get("evidence") or "")
 
 
 def probe_index(db_id: str) -> dict:
@@ -449,7 +484,15 @@ def solve(item: dict, llm: LLM, schema: str, path: pathlib.Path,
     user = ""
     if not use_gold:
         q, ev = item["question"], (item.get("evidence") or "").strip()
-        if mode in ("probe", "probe_empty"):
+        if mode in ("semantic", "semantic_empty"):
+            # semantic_empty 用完全相同的模板、只把语义块换成占位文本，
+            # 这样两者之差才是「语义块」本身的净贡献，不含措辞波动。
+            sem = (semantic_of(item, item["db_id"]) or _SEMANTIC_EMPTY
+                   if mode == "semantic" else _SEMANTIC_EMPTY)
+            user = _SEMANTIC_PROMPT.format(
+                schema=schema, semantic=sem, question=q,
+                evidence=f"业务定义：{ev}\n" if ev else "")
+        elif mode in ("probe", "probe_empty"):
             # probe_empty 是消融对照：提示词措辞完全相同，只是不注入线索。
             # 用来分离「线索带来的收益」与「改提示词本身带来的波动」。
             probe = probe_of(item["db_id"], q, ev) if mode == "probe" else ""
@@ -489,6 +532,102 @@ def solve(item: dict, llm: LLM, schema: str, path: pathlib.Path,
         return False, "gold_error", sql
     return ((True, "ok", sql) if same_result(gold_rows, rows)
             else (False, "mismatch", sql))
+
+
+_VERIFY_SYS = ("你是 SQL 结果验证器。根据问题、数据库口径说明、以及各候选 SQL 的"
+               "实际执行结果，选出最可能正确的一条。只输出 JSON：{\"choice\": 1}，不要解释。")
+_VERIFY_TMPL = """问题：{question}
+{evidence}
+数据库口径说明（节选）：
+{semantic}
+
+以下是 {n} 条候选 SQL 及其在真实库上的执行结果，请判断哪条真正回答了问题：
+{cands}
+
+判断要点：
+- 结果的行数、列名、取值是否符合问题所问（要单值却返回多行、问 A 却返回 B，都不对）
+- 结果为空、全是 NULL、量级明显异常，通常是过滤条件或关联写错
+- 口径说明里的代码值、比率公式、枚举含义是否被正确采用
+- 不要只看 SQL 写得漂不漂亮，以执行结果为准
+
+只输出 JSON：{{"choice": 编号}}"""
+
+
+def _result_brief(rows: list, cap: int = 3) -> str:
+    if not rows:
+        return "（空结果）"
+    out = []
+    for r in rows[:cap]:
+        out.append("(" + ", ".join(str(v).replace("\n", " ")[:48] for v in r) + ")")
+    return f"{len(rows)} 行；前 {min(cap, len(rows))} 行: " + " ".join(out)
+
+
+def solve_verified(item: dict, llm: LLM, schema: str,
+                   path: pathlib.Path) -> tuple[bool, str, str, bool, bool]:
+    """语义块 + 多候选 + LLM 验证器选择。
+
+    一次运行同时产出三个可比数字：oracle（候选里有没有对的）、
+    多数投票（无验证器时选谁）、验证器（模型看结果后选谁）。
+    返回 (验证器是否等价, 归因, SQL, oracle, majority_ok)。
+    """
+    q, ev = item["question"], (item.get("evidence") or "").strip()
+    sem = semantic_of(item, item["db_id"]) or _SEMANTIC_EMPTY
+    user = _SEMANTIC_PROMPT.format(
+        schema=schema, semantic=sem, question=q,
+        evidence=f"业务定义：{ev}\n" if ev else "")
+
+    cands: list[tuple[str, list]] = []
+    for temp in (0.0, 0.7, 0.7, 0.9):
+        sql = _extract_sql(llm.chat(_SYS, user, temperature=temp))
+        if not sql:
+            continue
+        if any(i.get("block") for i in sqlcheck.precheck(sql, db_path=path)):
+            continue
+        ok, rows, _ = run_sql(path, sql)
+        if ok:
+            cands.append((sql, rows))
+
+    gok, gold, _ = run_sql(path, item["SQL"])
+    if not gok:
+        return False, "gold_error", "", False, False
+    oracle = any(same_result(gold, rows) for _, rows in cands)
+    if not cands:
+        return False, "no_candidate", "", oracle, False
+
+    # 多数投票：按执行结果聚类，与 solve_vote 同一套规则
+    clusters: list[tuple[list, list[tuple[str, list]]]] = []
+    for sql, rows in cands:
+        for cl in clusters:
+            if same_result(cl[0], rows):
+                cl[1].append((sql, rows))
+                break
+        else:
+            clusters.append((rows, [(sql, rows)]))
+    majority = max(clusters, key=lambda c: len(c[1]))[1][0]
+    majority_ok = same_result(gold, majority[1])
+
+    # 验证器：只给候选自己的结果，绝不接触 gold
+    lines = []
+    for i, (sql, rows) in enumerate(cands, 1):
+        lines.append(f"[{i}] SQL: {sql[:400]}\n    结果: {_result_brief(rows)}")
+    vuser = _VERIFY_TMPL.format(question=q,
+                                evidence=f"业务定义：{ev}" if ev else "",
+                                semantic=sem[:1200], n=len(cands),
+                                cands="\n\n".join(lines))
+    try:
+        txt = llm.chat(_VERIFY_SYS, vuser, temperature=0.0)
+        obj = json.loads(txt.strip().split("```")[0]) if txt else {}
+        idx = int(obj.get("choice", 0)) if isinstance(obj, dict) else 0
+    except Exception:
+        idx = 0
+    if not (1 <= idx <= len(cands)):
+        idx = cands.index(majority) + 1       # 验证器答非所问 → 退回多数投票
+        why = "verify_fallback"
+    else:
+        why = "ok"
+    chosen_sql, chosen_rows = cands[idx - 1]
+    ok = same_result(gold, chosen_rows)
+    return ok, "ok" if ok else why, chosen_sql, oracle, majority_ok
 
 
 def solve_vote(item: dict, llm: LLM, schema: str, path: pathlib.Path) -> tuple[bool, str, str, bool]:
@@ -537,7 +676,10 @@ def solve_vote(item: dict, llm: LLM, schema: str, path: pathlib.Path) -> tuple[b
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    mode = ("vote" if "--vote" in argv else
+    mode = ("verify" if "--verify" in argv else
+            "vote" if "--vote" in argv else
+            "semantic" if "--semantic" in argv else
+            "semantic_empty" if "--semantic-empty" in argv else
             "repair" if "--repair" in argv else
             "probe" if "--probe" in argv else
             "probe_empty" if "--probe-empty" in argv else "once")
@@ -574,9 +716,12 @@ def main(argv=None) -> int:
     t0 = time.time()
 
     def task(it: dict) -> dict:
-        oracle = False
+        oracle = majority_ok = False
         try:
-            if mode == "vote":
+            if mode == "verify":
+                ok, why, sql, oracle, majority_ok = solve_verified(
+                    it, llm, schemas[it["db_id"]], paths[it["db_id"]])
+            elif mode == "vote":
                 ok, why, sql, oracle = solve_vote(
                     it, llm, schemas[it["db_id"]], paths[it["db_id"]])
             else:
@@ -591,8 +736,10 @@ def main(argv=None) -> int:
                 print(f"  {done[0]}/{len(items)}  用时 {time.time() - t0:.0f}s  "
                       f"已通过 {passed_n[0]}", flush=True)
         out = {**it, "ok": ok, "why": why, "pred": sql}
-        if mode == "vote":
+        if mode in ("vote", "verify"):
             out["oracle"] = oracle
+        if mode == "verify":
+            out["majority_ok"] = majority_ok
         return out
 
     with ThreadPoolExecutor(max_workers=workers) as ex:
@@ -601,9 +748,12 @@ def main(argv=None) -> int:
     total = len(results)
     passed = sum(1 for r in results if r["ok"])
     print(f"\n执行准确率 EX：{passed}/{total} = {passed / total * 100:.1f}%")
-    if mode == "vote":
+    if mode in ("vote", "verify"):
         oracle = sum(1 for r in results if r.get("oracle"))
         print(f"候选集 oracle（任一候选答对）：{oracle}/{total} = {oracle / total * 100:.1f}%")
+    if mode == "verify":
+        maj = sum(1 for r in results if r.get("majority_ok"))
+        print(f"同批候选的多数投票：{maj}/{total} = {maj / total * 100:.1f}%")
 
     why = Counter(r["why"] for r in results if not r["ok"])
     if why:
