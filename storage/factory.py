@@ -3,7 +3,6 @@ import re
 
 import config
 from enterprise.settings import load_settings
-from storage.interfaces import StorageUnavailable
 
 _TENANT = re.compile(r"^[A-Za-z0-9_-]{1,63}$")
 

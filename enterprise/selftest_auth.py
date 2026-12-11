@@ -1,9 +1,9 @@
 # 身份自测：口令哈希、Token 生命周期、SSE ticket 篡改/过期、RBAC。用临时身份库。
 # 运行：python -m enterprise.selftest_auth
 import os
+import pathlib
 import sys
 import tempfile
-import pathlib
 from unittest import mock
 
 try:

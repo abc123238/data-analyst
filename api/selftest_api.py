@@ -8,10 +8,12 @@ except Exception:
     pass
 
 import os
+
 for _k in ("ENTERPRISE_MODE", "AUTH_MODE", "API_KEY"):
     os.environ.pop(_k, None)      # 保证在 demo 模式断言
 
 from fastapi.testclient import TestClient
+
 from api.app import app
 
 

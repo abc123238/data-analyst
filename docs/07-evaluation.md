@@ -6,9 +6,9 @@
 
 ---
 
-## 一、全景：四件套 + 一道门禁
+## 一、全景：四件套 + 两道门禁 + 能力消融
 
-`python -m eval.run_eval` 一次跑三件事，`python -m eval.gate` 是单独的性能/成本门禁；`python -m eval.bird_bench` 是外部基准，单独跑（需要额外下载数据集）：
+`python -m eval.run_eval` 一次跑三件事，`python -m eval.gate` 是单独的性能/成本门禁；`ruff` / `mypy` / `pytest` 是代码质量门禁；`python -m eval.bird_bench` 是外部基准，单独跑（需要额外下载数据集）：
 
 | 组件 | 问题 | 文件 |
 | --- | --- | --- |
@@ -17,6 +17,8 @@
 | ③ 报告质量评审 | 报告好不好 | `eval/judge.py` |
 | ④ 外部基准 | 换到别人的库和题上，还剩多少 | `eval/bird_bench.py` |
 | ⑤ CI 量化门禁 | 有没有变慢/变贵/变不稳 | `eval/gate.py` |
+| ⑥ 能力消融 | 规划路由对不对、工具协议值不值得换 | `eval/planner_bench.py`、`eval/protocol_bench.py` |
+| ⑦ 工程化质量门禁 | 代码有没有变坏（lint/类型/单测） | `pyproject.toml`、`tests/`、`requirements-dev.txt` |
 
 ---
 
@@ -434,7 +436,81 @@ python -m eval.planner_bench --prompt-fix   # 再加最小化提示变体
 
 ---
 
-## 八、数字速查表
+## 八、工具协议 A/B：JSON 文本动作 vs 原生 function calling（Day 8-9）
+
+规划决定「查什么」，工具协议决定「模型怎么把动作说出来」。现网 `LLMPolicy` 走文本协议：模型在自由文本里手写 `{"action":"run_sql","input":{...}}`，靠提示词与解析器兜底；原生 function calling 把动作表达交给服务端约束的 `tools/tool_calls`。本节回答：换协议能否提升正确性，代价是多少。
+
+**口径**：金标准 36 题按 `dims` 展开的 40 个非 overview 子任务（趋势 15、品类 12、区域 13），逐题配对；**同一 ReAct 循环、同一租户工具、同一任务集**，唯一变量是动作表达（`eval/protocol_bench.py`）。overview 走离线模板、不经过 LLM，不参与对比。主指标「最终数据正确」按金标准真值逐维度比对（复用 `run_eval.check_item`），**不是**「结果不变量自洽」；修复闭环两臂共用，另有「首轮无修复」单列，观察两种协议各自触发修复的频率。
+
+| 指标 | JSON 文本动作（现网） | 原生 function calling |
+| --- | --- | --- |
+| 最终数据正确 | **39/40 = 97.5%**（Wilson [87.1, 99.6]） | 36/40 = 90.0%（Wilson [76.9, 96.0]） |
+| 首轮无修复 | 16/40 | 11/40 |
+| 协议合法 | 166/167 动作可解析（1 条未解析） | **226/226 tool_call（0 未解析）** |
+| 平均步数（未修复任务） | 3.00（23 题） | 4.06（18 题） |
+| 触发修复/兜底 | 17 | 22 |
+| LLM 调用 | 184 | 248 |
+| token（入+出） | 279,581 + 45,308 | 498,324 + 72,988 |
+| 成本 / 耗时 | $0.0518 / 298.3s | $0.0902 / 401.7s |
+
+逐题配对 McNemar（精确双侧）：最终数据正确 **b=3 / c=0，p=0.25**；首轮无修复 b=6 / c=1，p=0.125。均未过 0.05。
+
+**读法：**
+
+- **协议合法性是原生唯一的明确优势**：226 次调用全部是合法 `tool_calls`，没有一条文本解析失败；JSON 侧 167 次动作有 1 条未解析。它解决的是「动作说不对」，不解决「数据算不对」。
+- **正确率没有变好，反而多错 3 题**：3 条区域题 JSON 对、原生错，没有反方向；但 3/0 的配对检验 p=0.25，只能写「方向不利、未达显著」，不能写「原生更差」。首轮无修复同样没有优势（11 vs 16，p=0.125）。
+- **成本全面更高**：调用 +35%、输入 token +78%、成本 +74%、墙钟 +35%。两个来源：`tools` 规范与 `tool_calls` 回灌本身占 token；原生平均步数更多（未修复任务 4.06 vs 3.00 步），每多一步就多一轮全量上下文。
+- **失败模式值得单记**：4 条原生失败里，2 条是「行集合与数值都对、但没有排序，首位不是 Top1」（`首位定义不一致`），2 条是把区域/品类问成了 16 行交叉表（其中 1 条 JSON 也错）。前两条还走过修复闭环并记为 `repaired`——结果不变量只查守恒/覆盖，查不出「排序与首位」的语义，这是修复层与评测口径共同暴露的盲区。
+
+**决策**：不改现网默认，`LLMPolicy` 仍是生产路径。理由：(1) 正确性无统计差异；(2) 原生成本高 74%，而项目当前的能力瓶颈在 BIRD 的 41% 而不是动作格式；(3) 原生多步倾向会放大 token。`NativeToolPolicy` 保留为可复现的 A/B 消融臂。
+
+**成本与复现**：一次运行 432 次调用，777,905 + 118,296 token，**$0.1420**，700.0s（deepseek-chat，温度 0，2026-12-11）。逐题工件 `eval/runs/protocol_per_task_20261211.csv`，日志 `eval/runs/protocol_20261211.log`，明细 JSON `reports/protocol_bench.json`。
+
+```bash
+python -m eval.protocol_bench            # 全量 40 题 × 2 协议（需 API Key）
+python -m eval.protocol_bench --limit 6  # 冒烟；逐题进度落盘，检查点可续跑
+```
+
+---
+
+## 九、工程化质量门禁：lint + 类型 + 单测（Day 10）
+
+评测回答「能力有没有变强」，质量门禁回答「代码有没有变坏」。三项检查全部离线、秒级完成，在 CI 里独立成 `quality` job：
+
+```bash
+pip install -r requirements-dev.txt   # pytest + pytest-cov + ruff + mypy（运行时代码仍零依赖）
+ruff check .
+mypy
+pytest --cov --cov-report=term
+```
+
+**9.1 lint（ruff）：规则要有取舍**
+
+`pyproject.toml` 显式 `select = ["E4", "E7", "E9", "F", "I", "W"]`，只查语法错、未使用符号、import 排序、空白等客观问题；**不启用** BLE/S110（吞异常）等安全规则——探查失败降级、进度事件回调容错都是设计决策，规则与架构冲突时应改规则，而不是把降级路径改成抛异常。
+
+E402（导入不在文件顶部）经评估后用 per-file-ignores 放行三类文件：`selftest_*` / `scripts` / `eval`（必须先设环境变量与临时库路径，再导入「导入即读配置」的业务模块）、`main.py` 与 `enterprise/cli.py`（先 reconfigure stdout 再导入，保证 Windows 控制台中文输出）。这些是「有意为之的导入顺序」，不是疏漏。
+
+首轮 143 个问题：自动修复 72 个（import 排序、未使用导入等），手工修复 10 个（行内分号 5、lambda 赋值 2、歧义变量名 2、未使用变量 1），其余 62 条 E402 经上述评估放行，最终 **0 error**。
+
+**9.2 类型（mypy）：门禁范围要自洽**
+
+全仓 96 个错误里多数在自测/评测脚本（刻意使用假对象与动态属性），把它们纳入强类型收益低。门禁锁定**生产范围 48 个模块**（`agents llm runtime semantics skills tools hitl sandbox telemetry storage enterprise api workers config.py main.py`），`--exclude '(selftest)'`，`--explicit-package-bases` 解决 `gate` 等重名模块。修复的 21 个错误都是真实类型问题：类内 `def list` 遮蔽内置类型导致返回注解失效（`storage`/`api` 三处改为 `builtins.list`）、可变容器与可选属性缺注解、`sys.stdout.reconfigure` 并非所有 stdout 都提供（改 `getattr` 探测）、重试循环后缺少兜底 `raise`。结果：**48 files，0 error**。
+
+**9.3 单测（pytest）：只测纯逻辑，覆盖率如实报**
+
+`tests/` 12 个文件、**67 项**离线用例，覆盖：ReAct 循环（策略崩溃/未知工具/参数错/max_steps 降级）、两种动作协议策略（含 NativeToolPolicy 的 tool 角色回灌与 final_answer 收尾）、规划层归一化与关键词回退、结果不变量（守恒方向/量纲/覆盖）、技能加载（四个 SKILL.md 均含 completed 口径）、协议分类器（含「JSON 合法 final 不误判」回归点）、McNemar/Wilson 纯函数、PII 脱敏、HITL 分支、OTel 计数与 span、语义层外部库分流。
+
+覆盖率口径：`coverage source` 覆盖生产包，`omit = **/selftest*.py`（包内自测脚本本身是端到端测试，CI 另行执行）；实测 **23.38%**，`fail_under = 22`。这个数字刻意不高——pytest 只锁纯逻辑与协议边界，SQL 执行、Postgres/S3 适配器、API 链路等集成路径由 20+ 个 selftest 脚本、BIRD/协议评测与回放 job 覆盖；用集成测试去凑覆盖率数字，比低数字更不诚实。
+
+顺带清理了技能目录：补齐 `skills/overview` 与 `skills/region-analysis` 的 SKILL.md，四个技能的正文都有统一口径（只用 `status='completed'` 订单），在线探查时注入的 guide 不再缺席。
+
+**9.4 CI 落位**
+
+`.github/workflows/ci.yml` 新增 `quality` job：安装 `requirements-dev.txt` → `ruff check .` → `mypy` → `pytest --cov`，任一失败即红。与既有 `test`（自测 + 评测回归）、`replay`（无 Key 回放）、`storage-pg`、`docker` job 并列。
+
+---
+
+## 十、数字速查表
 
 | 指标 | 数值 | 口径 | 来源 |
 | --- | --- | --- | --- |
@@ -465,8 +541,14 @@ python -m eval.planner_bench --prompt-fix   # 再加最小化提示变体
 | 规划层 exact（关键词） | 33/44 = 75.0% | 期望集 = dims ∪ overview；多规划 11、漏规划 0 | `planner_bench` |
 | 规划层 exact（LLM） | 36/44 = 81.8% | vs 关键词改对 7 / 改错 4，McNemar p=0.5488 | `planner_bench --llm` |
 | 规划层 exact（最小化提示） | **40/44 = 90.9%** | vs LLM 改对 4 / 改错 0，p=0.125；vs 关键词 p=0.0923（均未达显著） | `planner_bench --prompt-fix` |
+| 工具协议 A/B（最终正确） | **39/40 vs 36/40** | 40 个非 overview 子任务逐题配对；McNemar b=3 / c=0，p=0.25（未达显著） | `protocol_bench` |
+| 工具协议 A/B（成本） | $0.0518 vs $0.0902 | 同任务集；原生调用 +35%、输入 token +78%、成本 +74%，未上线 | `protocol_bench` |
+| 原生协议合法率 | **226/226 = 100%** | 全部动作为合法 tool_calls；JSON 侧 166/167（1 条未解析） | `protocol_bench` |
+| lint | ruff 0 error | E4/E7/E9/F/I/W，120 列；per-file-ignores 仅放行有意的导入顺序 | `ruff check .` |
+| 类型 | mypy 48 模块 0 error | 生产范围；eval/selftest 不进类型门禁 | `mypy` |
+| 单测 / 覆盖率 | 67 项 / 23.38%（门槛 22%） | 离线纯逻辑；omit 包内 selftest 脚本，集成路径由自测与评测覆盖 | `pytest --cov` |
 
-> **贯穿全文的诚实**：自造评测集规模有限（36 条金标准含 6 条留出、24 条语义变异、44 题规划评测、3 个门禁负载），它们的用途是**回归与对照**，不是宣称线上大盘。凡是被追问，先报口径再报数字；变异集即使扩到 24 条，全中的 Wilson 下界也只有 86.2%，只报机制覆盖关系。
+> **贯穿全文的诚实**：自造评测集规模有限（36 条金标准含 6 条留出、24 条语义变异、44 题规划评测、40 个协议子任务、3 个门禁负载），它们的用途是**回归与对照**，不是宣称线上大盘。凡是被追问，先报口径再报数字；变异集即使扩到 24 条，全中的 Wilson 下界也只有 86.2%，只报机制覆盖关系。
 >
 > 外部效度靠 BIRD：**单轮基线 41.4%，最佳组合（语义块 + 4 候选 + 验证器）51.8%**，两个数字必须连同口径一起报（组合相对单轮的配对 McNemar p<0.0001）。36/36 是回归信号，不是能力声明。
 >
@@ -474,7 +556,7 @@ python -m eval.planner_bench --prompt-fix   # 再加最小化提示变体
 
 ---
 
-## 九、反例与练习
+## 十一、反例与练习
 
 **反例。** 假设门禁在离线时「拿 0ms 的 LLM 延迟当达标」。看起来永远绿，但一旦接上真实模型、延迟飙升，门禁根本发现不了——因为这个断言从来没真正测过东西。如实 SKIP 反而暴露了「这一项没被验证」的事实，促使你在有 Key 的 CI 里补上实判。
 
@@ -484,6 +566,10 @@ python -m eval.planner_bench --prompt-fix   # 再加最小化提示变体
 
 **练习三：复现规划层配对。** `python -m eval.planner_bench --prompt-fix`，对照 `eval/runs/planner_per_case_20261211.csv` 找出最小化提示变体漏掉趋势维度的那 3 条题——想想为什么「减少多规划」和「避免漏规划」是同一根提示词上的两头。
 
+**练习四：复现协议 A/B。** `python -m eval.protocol_bench --limit 6` 跑冒烟，对照 `eval/runs/protocol_per_task_20261211.csv` 看原生臂的 3 条分歧题：两条「数值对但首位不对」为什么会记为 `repaired`？——修复闭环只查不变量，排序语义不在其中。
+
+**练习五：把覆盖率门禁收紧到真实水平。** 改 `pyproject.toml` 的 `fail_under = 30` 跑 `pytest --cov`，确认它以非零退出码失败；再想一遍：为什么把集成测试塞进来「凑到 30%」比保留 23.38% 更差？
+
 ---
 
-**本篇涉及的源码：** `eval/run_eval.py`、`eval/repair_bench.py`、`eval/judge.py`、`eval/gate.py`、`eval/golden.json`、`eval/planner_bench.py`、`eval/selftest_gate.py`、`eval/selftest_suite.py`、`eval/latency_bench.py`。
+**本篇涉及的源码：** `eval/run_eval.py`、`eval/repair_bench.py`、`eval/judge.py`、`eval/gate.py`、`eval/golden.json`、`eval/planner_bench.py`、`eval/protocol_bench.py`、`eval/selftest_gate.py`、`eval/selftest_suite.py`、`eval/latency_bench.py`；质量门禁：`tests/`、`pyproject.toml`、`requirements-dev.txt`。

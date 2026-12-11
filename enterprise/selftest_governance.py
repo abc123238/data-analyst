@@ -1,9 +1,9 @@
 # 治理自测：每租户 Token/成本硬上限、滑动窗口限流。使用临时身份库。
 # 运行：python -m enterprise.selftest_governance
 import os
+import pathlib
 import sys
 import tempfile
-import pathlib
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")

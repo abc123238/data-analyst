@@ -1,9 +1,9 @@
 # 审计自测：写入/读取、detail 脱敏、失败不抛出。使用临时身份库。
 # 运行：python -m enterprise.selftest_audit
 import os
+import pathlib
 import sys
 import tempfile
-import pathlib
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")

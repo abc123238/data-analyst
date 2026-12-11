@@ -1,11 +1,11 @@
 # 数据接入自测：多格式(CSV/GBK/TSV/JSON/xlsx) → 建表(类型推断/中文列名)；列表可见；保护内置表；
 # 非法表名/空数据/未知二进制/超限拦截。用隔离的临时库，不污染演示库。
 # 运行：python -m api.selftest_datasets
-import sys
 import io
-import sqlite3
-import tempfile
 import pathlib
+import sqlite3
+import sys
+import tempfile
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -13,10 +13,12 @@ except Exception:
     pass
 
 import os
+
 for _k in ("ENTERPRISE_MODE", "AUTH_MODE", "API_KEY"):
     os.environ.pop(_k, None)
 
 from fastapi.testclient import TestClient
+
 import config
 from api.app import app
 

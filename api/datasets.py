@@ -1,12 +1,12 @@
 # 数据接入：把用户上传的数据文件(CSV/TSV/TXT/JSON/Excel)解析后建表到 analytics.db，分析链据 live schema 自动可见。
 # 安全：表名严格白名单；列名以双引号标识符安全引用（保留中文，转义内部引号防注入）；保护内置核心表不被覆盖。
-import re
 import csv
+import datetime
 import io
 import json
-import sqlite3
-import datetime
 import pathlib
+import re
+import sqlite3
 
 import config
 
@@ -33,7 +33,8 @@ def _clean_col(header: str, idx: int, seen: set) -> str:
         base = f"col_{idx}"
     name, k = base, 1
     while name in seen:
-        name = f"{base}_{k}"; k += 1
+        name = f"{base}_{k}"
+        k += 1
     seen.add(name)
     return name
 
@@ -248,7 +249,7 @@ def _build_table(tenant_id: str, table: str, header: list, rows: list) -> dict:
     if not header:
         raise ValueError("缺少表头")
 
-    seen = set()
+    seen: set[str] = set()
     cols = [_clean_col(h, i + 1, seen) for i, h in enumerate(header)]
 
     types = []

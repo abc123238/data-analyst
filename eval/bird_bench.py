@@ -436,7 +436,8 @@ def same_result(gold: list, pred: list) -> bool:
     if any(len(g) != len(p) for g, p in zip(gold, pred)):
         return False
     if len(gold) > 2000:                         # 大结果集：排序后逐行比，避免 O(n²)
-        key = lambda r: tuple(str(v) for v in r)
+        def key(r):
+            return tuple(str(v) for v in r)
         return all(all(_close(a, b) for a, b in zip(g, p))
                    for g, p in zip(sorted(gold, key=key), sorted(pred, key=key)))
     used = [False] * len(gold)

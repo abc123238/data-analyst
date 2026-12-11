@@ -2,9 +2,8 @@
 # 容错：在线 LLM 未产出有效数据时，自动降级到确定性模板策略，保证报告不空。
 # 修复闭环：结果断言发现语义错 → 带偏差定位定向重写 → 复查 → 仍不自洽才按模板兜底。
 #   「重写」与「兜底」分开记账（repair_mode），否则模板会把自纠错率伪装成 100%。
-import re
 
-from agents import toolkit, react, verify
+from agents import react, toolkit, verify
 
 # 技能 → 兜底 SQL 模板（离线运行与在线失败回退时使用）
 _SKILL_SQL = {
@@ -135,8 +134,12 @@ def _db_span(tenant_id: str) -> tuple[int, str, str]:
 
 
 def investigate(sub: dict, schema: str, skill: dict | None, llm=None, verbose: bool = True,
-                tenant_id: str = "demo", sem: str = "", ctx: dict | None = None) -> dict:
-    """sem 为语义层口径块（与本技能正文一起注入），ctx 为断言用的基准快照。"""
+                tenant_id: str = "demo", sem: str = "", ctx: dict | None = None,
+                protocol: str = "json") -> dict:
+    """sem 为语义层口径块（与本技能正文一起注入），ctx 为断言用的基准快照。
+
+    protocol="json" 为默认文本动作协议；"native" 走原生 function calling（A/B 用）。
+    """
     name = sub["skill"]
     guide = "\n\n".join(x for x in (sem, skill["body"] if skill else "") if x)
     online = llm is not None and getattr(llm, "online", False)
@@ -156,15 +159,16 @@ def investigate(sub: dict, schema: str, skill: dict | None, llm=None, verbose: b
                 "coverage_fixed": False, "repair_mode": "none"}
 
     if name != "overview" and online:
-        res, rows, cols, used_sql, err = _run(sub, schema, guide, tools,
-                                              react.LLMPolicy(llm, schema=schema, guide=guide), verbose)
+        policy = (react.NativeToolPolicy if protocol == "native" else react.LLMPolicy)(
+            llm, schema=schema, guide=guide)
+        res, rows, cols, used_sql, err = _run(sub, schema, guide, tools, policy, verbose)
         if not rows:
             # LLM 失败/无结果 → 降级到确定性模板
             if verbose:
                 print("  [降级] LLM 未产出有效结果，回退模板策略")
             degraded = True
             res, rows, cols, used_sql, err = _run(sub, schema, guide, tools,
-                                                  react.ScriptedPolicy(_SKILL_SQL.get(name)), verbose)
+                                                  react.ScriptedPolicy(_SKILL_SQL.get(name) or ""), verbose)
 
         # free-query 走的是外部库：没有总量/跨度真值，也没有模板可兜底，
         # 断言里只剩「结果为空」一条，触发重写闭环没有收益，直接采用结果。
@@ -191,7 +195,7 @@ def investigate(sub: dict, schema: str, skill: dict | None, llm=None, verbose: b
                         print(f"  [模板兜底] {issues[0]['code']} → 按技能口径重查 {len(rows)} 行")
     else:
         res, rows, cols, used_sql, err = _run(sub, schema, guide, tools,
-                                              react.ScriptedPolicy(_SKILL_SQL.get(name)), verbose)
+                                              react.ScriptedPolicy(_SKILL_SQL.get(name) or ""), verbose)
 
     final = res.get("final", {})
     if rows:

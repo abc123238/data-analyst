@@ -1,7 +1,7 @@
 # 汇总智能体：把各子 agent 的摘要聚合成带图表的 Markdown 报告。图表渲染也走沙箱（执行受限代码产图）。
 import datetime
 import uuid
-import config
+
 from tools import pyexec
 
 # 在沙箱里执行的纯标准库 SVG 绘图脚本（不依赖 matplotlib，保证开箱即跑）
@@ -69,7 +69,7 @@ def compose(question: str, findings: list, llm=None, tenant_id: str = "demo") ->
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
     uniq = f"{ts}_{uuid.uuid4().hex[:8]}"     # 秒级时间戳 + 随机后缀：并发任务不会互相覆盖
     report_name = f"report_{uniq}.md"
-    md = [f"# 数据分析报告", "", f"**问题：** {question}", "", f"生成时间：{ts}", ""]
+    md = ["# 数据分析报告", "", f"**问题：** {question}", "", f"生成时间：{ts}", ""]
 
     metrics = {}
     ov = [f for f in findings if f["skill"] == "overview"]

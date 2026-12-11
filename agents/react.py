@@ -7,7 +7,7 @@ import json
 def run_react(task: str, tools: dict, policy, max_steps: int = 8, verbose: bool = True) -> dict:
     """循环：policy 给出动作 → 执行工具 → 观察回灌 → 直到 final 或达到最大步数。"""
     log = print if verbose else (lambda *a, **k: None)
-    history = []
+    history: list[dict] = []
     for step in range(1, max_steps + 1):
         try:
             action = policy.next(task, history) or {}
@@ -131,6 +131,92 @@ class LLMPolicy:
         if not isinstance(action, dict) or "action" not in action:
             return {"thought": "无法解析，结束", "action": "final", "input": {"answer": text or ""}}
         return action
+
+
+_SYS_FC = """你是一个数据分析 agent，用「工具调用」完成任务。
+规则：
+1. run_sql 只能写只读 SQL（SELECT / WITH 开头），禁止任何写操作。
+2. 工具返回 error 时，分析原因、修正后重试（例如列名写错就改成真实列名）。
+3. 数据足够就调用 final_answer 提交结论，不要继续查询。
+"""
+
+TOOLS_SPEC = [
+    {"type": "function", "function": {
+        "name": "run_sql", "description": "只读执行 SQLite 查询（SELECT / WITH）",
+        "parameters": {"type": "object",
+                       "properties": {"sql": {"type": "string", "description": "只读 SQL"},
+                                      "limit": {"type": "integer", "description": "最大行数"}},
+                       "required": ["sql"]}}},
+    {"type": "function", "function": {
+        "name": "run_python", "description": "在沙箱执行 Python 代码",
+        "parameters": {"type": "object",
+                       "properties": {"code": {"type": "string"}},
+                       "required": ["code"]}}},
+    {"type": "function", "function": {
+        "name": "list_schema", "description": "查看数据库表结构",
+        "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {
+        "name": "final_answer", "description": "提交最终结论并结束任务",
+        "parameters": {"type": "object",
+                       "properties": {"answer": {"type": "string"}},
+                       "required": ["answer"]}}},
+]
+
+
+class NativeToolPolicy:
+    """原生 function calling 策略：同一 ReAct 循环，消息级 tool_calls 协议。
+
+    与 LLMPolicy 的差异只在「模型怎么表达动作」：这里发 tools 规范、
+    收 tool_calls、用 tool 角色回灌观察；循环与工具执行完全共用。
+    """
+
+    def __init__(self, llm, schema: str = "", guide: str = ""):
+        self.llm, self.schema, self.guide = llm, schema, guide
+        self._msgs: list[dict] | None = None
+        self._pending: dict | None = None       # 上一轮 assistant 消息与待回灌的 tool_call
+
+    def next(self, task: str, history: list) -> dict:
+        if self._msgs is None:
+            ctx = f"任务：{task}"
+            if self.schema:
+                ctx += f"\n\n表结构：\n{self.schema}"
+            if self.guide:
+                ctx += f"\n\n技能指引：\n{self.guide}"
+            self._msgs = [{"role": "system", "content": _SYS_FC},
+                          {"role": "user", "content": ctx}]
+        elif history and self._pending:
+            obs = _shrink(history[-1]["observation"])
+            try:
+                from enterprise.redact import redact_obj
+                obs = redact_obj(obs)          # 回灌给模型前脱敏 PII
+            except Exception:
+                pass
+            self._msgs.append({"role": "assistant", "content": self._pending["content"],
+                               "tool_calls": self._pending["tool_calls"]})
+            self._msgs.append({"role": "tool", "tool_call_id": self._pending["id"],
+                               "content": json.dumps(obs, ensure_ascii=False)})
+            self._pending = None
+
+        msg = self.llm.chat_tools(self._msgs, TOOLS_SPEC) if hasattr(self.llm, "chat_tools") else None
+        if not isinstance(msg, dict):
+            return {"thought": "工具协议失败，结束", "action": "final", "input": {"answer": ""}}
+        content = msg.get("content") or ""
+        calls = msg.get("tool_calls") or []
+        if not calls:
+            return {"thought": content, "action": "final", "input": {"answer": content}}
+        tc = calls[0]                     # 只执行第一个调用；回灌时也只回这一条，保持协议完整
+        fn = tc.get("function") or {}
+        name = fn.get("name") or ""
+        try:
+            args = json.loads(fn.get("arguments") or "{}")
+        except ValueError:
+            args = {}
+        if name == "final_answer":
+            return {"thought": content, "action": "final",
+                    "input": {"answer": (args or {}).get("answer") or content}}
+        self._pending = {"id": tc.get("id"), "content": content, "tool_calls": [tc]}
+        return {"thought": content, "action": name,
+                "input": args if isinstance(args, dict) else {}}
 
 
 class ScriptedPolicy:

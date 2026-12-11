@@ -4,7 +4,15 @@
 # - 指标：counters + histograms（token/成本/延迟/工具调用/成功率）汇总到 metrics.json。
 # 并发模型：span 栈按线程隔离，计量与 trace_id 按任务作用域（contextvars）隔离，
 # 因此多个任务并行执行时不会出现「父链串线」或「token 记账串数」。
-import contextlib, contextvars, json, os, pathlib, threading, time, uuid, datetime as dt
+import contextlib
+import contextvars
+import datetime as dt
+import json
+import os
+import pathlib
+import threading
+import time
+import uuid
 
 _DIR = pathlib.Path(__file__).resolve().parent
 _TRACES = _DIR / "traces"
@@ -16,8 +24,8 @@ _count = [0]
 _trace_ctx = contextvars.ContextVar("otel_trace_id", default=None)
 _account_ctx = contextvars.ContextVar("otel_account", default=None)
 
-_counters = {}       # "name|labels" -> {name, labels, value}
-_histos = {}         # "name|labels" -> {name, labels, values[]}
+_counters: dict[str, dict] = {}       # "name|labels" -> {name, labels, value}
+_histos: dict[str, dict] = {}         # "name|labels" -> {name, labels, values[]}
 
 
 def _stack() -> list:
@@ -219,7 +227,7 @@ def _histo_summary(values):
 
 def dump_metrics(path=None) -> dict:
     """汇总当前进程全部指标；只读快照请用 snapshot()，避免顺带写文件。"""
-    out = {"counters": [], "histograms": []}
+    out: dict = {"counters": [], "histograms": []}
     with _lock:
         for c in _counters.values():
             out["counters"].append({"name": c["name"], "labels": c["labels"],
@@ -238,7 +246,7 @@ def dump_metrics(path=None) -> dict:
 
 def snapshot() -> dict:
     """只读快照：不落盘，供服务层/测试读取聚合值。"""
-    out = {"counters": [], "histograms": []}
+    out: dict = {"counters": [], "histograms": []}
     with _lock:
         for c in _counters.values():
             out["counters"].append({"name": c["name"], "labels": c["labels"],
@@ -259,7 +267,7 @@ def usage_summary() -> dict:
         if c["name"] == "llm_tokens_total":
             tokens[c["labels"].get("kind", "other")] = c["value"]
     cost = sum(c["value"] for c in snap["counters"] if c["name"] == "llm_cost_usd_total")
-    lat = next((h for h in snap["histograms"] if h["name"] == "llm_latency_ms"), {})
+    lat: dict = next((h for h in snap["histograms"] if h["name"] == "llm_latency_ms"), {})
     return {"llm_calls": int(calls),
             "prompt_tokens": int(tokens.get("prompt", 0)),
             "completion_tokens": int(tokens.get("completion", 0)),

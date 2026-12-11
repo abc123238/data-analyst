@@ -9,7 +9,7 @@ except Exception:
 
 import pathlib
 
-from eval import bird_mcnemar, run_eval, repair_bench, selfcheck_bench
+from eval import bird_mcnemar, protocol_bench, repair_bench, run_eval, selfcheck_bench
 
 _REQUIRED_CATS = {"overview", "revenue-trend", "category-breakdown",
                   "region-analysis", "mixed", "robustness"}
@@ -86,6 +86,54 @@ def main() -> int:
     check("外部库规划：单 free-query + 口径提示",
           len(ext) == 1 and ext[0]["skill"] == "free-query" and ext[0]["id"] == 1
           and "采信" in ext[0]["sub_question"])
+
+    # 原生 function calling 策略：双轮闭环 + tool 角色回灌（用假 LLM，零 API 成本）
+    from agents import react as react_mod
+
+    class _FCLLM:
+        def __init__(self):
+            self.seen, self._n = [], 0
+
+        def chat_tools(self, msgs, tools, temperature=None):
+            self.seen.append([dict(m) for m in msgs])
+            self._n += 1
+            if self._n == 1:
+                return {"role": "assistant", "content": "", "tool_calls": [
+                    {"id": "c1", "type": "function",
+                     "function": {"name": "run_sql",
+                                  "arguments": "{\"sql\": \"SELECT 1\"}"}}]}
+            return {"role": "assistant", "content": "", "tool_calls": [
+                {"id": "c2", "type": "function",
+                 "function": {"name": "final_answer",
+                              "arguments": "{\"answer\": \"done\"}"}}]}
+
+    fc = _FCLLM()
+    fc_tools = {"run_sql": lambda sql: {"ok": True, "rows": [{"x": 1}],
+                                        "columns": ["x"], "row_count": 1}}
+    rr = react_mod.run_react("t", fc_tools, react_mod.NativeToolPolicy(fc),
+                             max_steps=4, verbose=False)
+    replay_ok = (len(fc.seen) > 1 and any(
+        m.get("role") == "tool" and m.get("tool_call_id") == "c1" for m in fc.seen[1]))
+    check("原生 FC：双轮闭环 + tool 观察回灌",
+          rr["stopped"] == "final" and rr["final"].get("answer") == "done" and replay_ok,
+          f"stopped={rr['stopped']}")
+    specs = {t["function"]["name"] for t in react_mod.TOOLS_SPEC}
+    check("原生 FC：工具规范完备",
+          specs == {"run_sql", "run_python", "list_schema", "final_answer"})
+
+    # 协议分类纯函数：A/B 的口径基础，必须把合法 final 与原生收尾计成合法动作
+    check("协议分类：JSON 合法 final 不误判",
+          protocol_bench._classify_json('{"action":"final","input":{"answer":"x"}}') == "action"
+          and protocol_bench._classify_json("我觉得应该查一下") == "unparsed"
+          and protocol_bench._classify_json(None) == "api_none")
+    check("协议分类：原生 tool_call / text_final / empty",
+          protocol_bench._classify_native({"tool_calls": [{"function": {"name": "run_sql"}}]})
+          == "tool_call"
+          and protocol_bench._classify_native({"tool_calls": [{"function": {"name": "calc"}}]})
+          == "unknown_tool"
+          and protocol_bench._classify_native({"content": "答案"}) == "text_final"
+          and protocol_bench._classify_native({"content": ""}) == "empty"
+          and protocol_bench._classify_native(None) == "api_none")
 
     cases = repair_bench._CASES
     check("故障注入数量 ≥30", len(cases) >= 30, f"{len(cases)} 例")

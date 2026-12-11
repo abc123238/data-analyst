@@ -1,9 +1,9 @@
 # 队列模式自测：原子领取不重复 / 卡死任务回收 / 独立 worker 端到端跑通。
 # 运行：python -m workers.selftest_queue
+import pathlib
+import sqlite3
 import sys
 import tempfile
-import sqlite3
-import pathlib
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -11,6 +11,7 @@ except Exception:
     pass
 
 import os
+
 for _k in ("ENTERPRISE_MODE", "AUTH_MODE", "API_KEY"):
     os.environ.pop(_k, None)
 
@@ -37,7 +38,8 @@ def main() -> int:
     # 2) 崩溃恢复：把一条 running 任务心跳改成很久以前，requeue_stale 应回收为 queued
     conn = sqlite3.connect(str(db))
     conn.execute("UPDATE jobs SET heartbeat_at=? WHERE id=?", ("2000-01-01T00:00:00", a["id"]))
-    conn.commit(); conn.close()
+    conn.commit()
+    conn.close()
     n = store.requeue_stale(older_than_sec=60)
     ok2 = n >= 1 and store.get(a["id"])["status"] == "queued"
     print(f"[{'PASS' if ok2 else 'FAIL'}] 卡死回收 → 回收 {n} 条，A 状态={store.get(a['id'])['status']}")
@@ -54,6 +56,7 @@ def main() -> int:
 
     # 4) queue 模式：submit 只入队不自动执行，由独立 worker 领取后才成功
     import os
+
     import config
     old_jobs, old_mode = config.JOBS, os.environ.get("TASK_MODE")
     config.JOBS = tmpdir / "jobs_mode.db"

@@ -18,9 +18,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 import config
+from eval import run_eval
 from llm.client import LLM
 from runtime import loop
-from eval import run_eval
 from telemetry import otel
 
 _OUT = ROOT / "eval" / "recordings"

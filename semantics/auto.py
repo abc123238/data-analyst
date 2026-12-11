@@ -13,7 +13,6 @@
 # 输出按题目相关性裁剪，控制上下文开销；同一份定义既给 SQL 生成用，
 # 也给结果断言用（值域可作为取值范围校验的基准）。
 import csv
-import json
 import pathlib
 import re
 import sqlite3
@@ -175,9 +174,9 @@ def auto_values(db_path: pathlib.Path, max_distinct: int = 12,
             "AND name NOT LIKE 'sqlite_%' ORDER BY name")]
         if tables is not None:
             names = [n for n in names if n in tables]
-        tables = names[:max_tables]
+        selected = names[:max_tables]
         blocks, fks = [], []
-        for t in tables:
+        for t in selected:
             q = f'"{t}"'
             try:
                 nrows = con.execute(f"SELECT COUNT(*) FROM {q}").fetchone()[0]

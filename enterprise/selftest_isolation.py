@@ -1,10 +1,10 @@
 # 多租户隔离自测：AUTH_MODE=enforce 下任务/数据集/报告/SSE 按租户隔离，RBAC 生效。
 # 用临时身份库 + 临时分析库，不污染演示数据。运行：python -m enterprise.selftest_isolation
 import os
-import sys
-import time
-import tempfile
 import pathlib
+import sys
+import tempfile
+import time
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -19,13 +19,15 @@ os.environ["AUTH_SECRET"] = "isolation-selftest-secret"
 os.environ["IDENTITY_DB"] = "sqlite:///" + str(tmp / "app.db")
 
 import config
+
 config.DATA = tmp / "analytics.db"          # 隔离分析库（首次使用自动播种）
 config.JOBS = tmp / "jobs.db"
 
 from fastapi.testclient import TestClient
-from enterprise import auth
-from api.app import app
+
 from agents.toolkit import run_sql
+from api.app import app
+from enterprise import auth
 
 results = []
 

@@ -11,9 +11,9 @@ except Exception:
     pass
 
 import config
-from telemetry import otel
 from llm.client import LLM
 from runtime import loop
+from telemetry import otel
 
 QUESTIONS = [
     "近两年营收趋势和各品类占比怎么样",
@@ -109,8 +109,8 @@ def main() -> int:
 
     m = {
         "tool_total": _sum(after, "tool_calls_total") - _sum(before, "tool_calls_total"),
-        "tool_ok": (_sum(after, "tool_calls_total", lambda l: _truthy(l.get("ok")))
-                    - _sum(before, "tool_calls_total", lambda l: _truthy(l.get("ok")))),
+        "tool_ok": (_sum(after, "tool_calls_total", lambda v: _truthy(v.get("ok")))
+                    - _sum(before, "tool_calls_total", lambda v: _truthy(v.get("ok")))),
         "llm_calls": _sum(after, "llm_calls_total") - _sum(before, "llm_calls_total"),
         "cost_usd": _sum(after, "llm_cost_usd_total") - _sum(before, "llm_cost_usd_total"),
         "llm_p95_ms": _llm_p95(after),

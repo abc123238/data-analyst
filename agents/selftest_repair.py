@@ -8,7 +8,7 @@ try:
 except Exception:
     pass
 
-from agents import explorer, toolkit, react
+from agents import explorer, react, toolkit
 from eval import truths
 from skills import loader
 

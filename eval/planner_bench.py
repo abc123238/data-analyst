@@ -160,8 +160,8 @@ def main() -> int:
         args.llm = True
 
     import config
-    from storage.factory import get_dataset_store
     from semantics import context as sem_context
+    from storage.factory import get_dataset_store
     from telemetry import otel
 
     config.ensure_db()

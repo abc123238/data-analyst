@@ -1,12 +1,17 @@
 # 轻量 LLM 客户端：仅用标准库 urllib，兼容任何 OpenAI 协议网关(DeepSeek/Qwen/OpenAI 等)。
 # 容错：超时 + 指数退避重试；最终失败不抛给上层（chat 返回 None，交由调用方降级）。
-import os, json, time, urllib.request, urllib.error
-from telemetry.otel import span, record_llm, incr
+import json
+import os
+import time
+import urllib.error
+import urllib.request
+
+from telemetry.otel import incr, record_llm, span
 
 try:
     from enterprise.quota import QuotaExceeded
 except Exception:                      # 企业模块缺失时保持零依赖可跑
-    class QuotaExceeded(Exception):
+    class QuotaExceeded(Exception):    # type: ignore[no-redef]
         pass
 
 # 只对这些状态码重试：请求格式/鉴权类 4xx 重试无意义，只会白等
@@ -86,6 +91,7 @@ class LLM:
                         raise
                     incr("llm_retries_total", 1, model=self.model or "unknown")
                     time.sleep(_backoff(i))
+        raise RuntimeError("LLM 重试耗尽")     # 循环内非抛即返回，此处不可达
 
     def chat(self, system: str, user: str, temperature: float | None = None) -> str | None:
         if not self.online:
@@ -115,3 +121,25 @@ class LLM:
         except Exception:
             return None
         return data["choices"][0]["message"]["content"]
+
+    def chat_tools(self, messages: list, tools: list,
+                   temperature: float | None = None) -> dict | None:
+        """原生 function calling：返回 assistant message（可能含 tool_calls）。
+
+        与 chat_multi 同一套重试/计量/脱敏；失败返回 None，由策略降级。
+        """
+        if not self.online:
+            return None
+        try:
+            data = self._call({"model": self.model,
+                               "temperature": self.temperature if temperature is None else temperature,
+                               "messages": messages, "tools": tools,
+                               "tool_choice": "auto"})
+        except QuotaExceeded:
+            raise
+        except Exception:
+            return None
+        try:
+            return data["choices"][0]["message"]
+        except (KeyError, IndexError, TypeError):
+            return None

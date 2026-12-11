@@ -1,6 +1,7 @@
 # 存储接口（Protocol）：核心编排只依赖这些方法；默认 SQLite/本地，企业切 PG/S3。
 from __future__ import annotations
 
+import builtins
 from typing import Protocol
 
 
@@ -18,7 +19,7 @@ class JobRepository(Protocol):
     def exists(self, job_id: str, tenant_id: str = "demo") -> bool: ...
     def get(self, job_id: str, tenant_id: str = "demo") -> dict | None: ...
     def list(self, limit: int = 20, tenant_id: str = "demo") -> list: ...
-    def events_since(self, job_id: str, cursor: int, tenant_id: str = "demo") -> list: ...
+    def events_since(self, job_id: str, cursor: int, tenant_id: str = "demo") -> builtins.list: ...
 
 
 class DatasetStore(Protocol):

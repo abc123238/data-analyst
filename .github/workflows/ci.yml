@@ -5,6 +5,28 @@ on:
   pull_request:
 
 jobs:
+  # 工程化质量门禁：静态检查 + 类型 + 单元测试覆盖率（全部离线、零 API Key、秒级完成）
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装质量工具
+        run: pip install -r requirements-dev.txt
+
+      - name: ruff（lint）
+        run: ruff check .
+
+      - name: mypy（生产范围类型检查）
+        run: mypy
+
+      - name: pytest + 覆盖率
+        run: pytest --cov --cov-report=term
+
   test:
     runs-on: ubuntu-latest
     steps:

@@ -2,6 +2,7 @@
 # 本机无 PG 时不会 import；CI 用 postgres service 验证。
 from __future__ import annotations
 
+import builtins
 import contextlib
 import json
 import re
@@ -111,6 +112,7 @@ class PGJobRepository:
     def create(self, question: str, auto_approve: bool = True,
                tenant_id: str = "demo", owner_id: str | None = None) -> str:
         import uuid
+
         from api.jobs import _now
         job_id = uuid.uuid4().hex
         with self._conn() as c:
@@ -217,7 +219,7 @@ class PGJobRepository:
                              (tenant_id, limit)).fetchall()
         return [self._row(r) for r in rows]
 
-    def events_since(self, job_id: str, cursor: int, tenant_id: str = "demo") -> list:
+    def events_since(self, job_id: str, cursor: int, tenant_id: str = "demo") -> builtins.list:
         with self._conn() as c:
             rows = c.execute(
                 "SELECT e.seq,e.ts,e.type,e.data FROM job_events e JOIN jobs j ON j.id=e.job_id "

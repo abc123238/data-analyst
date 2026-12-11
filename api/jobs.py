@@ -2,12 +2,13 @@
 #   - inline（默认）：API 进程内线程池执行，零额外进程，适合演示/单机。
 #   - queue：SQLite 当任务队列，API 只入队，独立 worker 进程原子领取执行 —— 可横向扩展 + 崩溃恢复。
 # 进度事件落 job_events，供轮询/SSE 回放；heartbeat + requeue_stale 防止 worker 崩溃后任务永久卡死。
-import os
-import json
-import uuid
-import sqlite3
+import builtins
 import datetime
+import json
+import os
+import sqlite3
 import threading
+import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 import config
@@ -15,7 +16,10 @@ import config
 _executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="analyze")
 
 TERMINAL = ("succeeded", "failed")
-TASK_MODE = lambda: os.environ.get("TASK_MODE", "inline").lower()
+
+
+def TASK_MODE() -> str:
+    return os.environ.get("TASK_MODE", "inline").lower()
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
@@ -221,7 +225,7 @@ class JobStore:
             rows = c.execute(sql, params).fetchall()
         return [self._row_to_job(r) for r in rows]
 
-    def events_since(self, job_id: str, cursor: int, tenant_id: str | None = "demo") -> list:
+    def events_since(self, job_id: str, cursor: int, tenant_id: str | None = "demo") -> builtins.list:
         sql = ("SELECT e.seq, e.ts, e.type, e.data FROM job_events e "
                "JOIN jobs j ON j.id=e.job_id WHERE e.job_id=? AND e.seq>?")
         params = [job_id, cursor]

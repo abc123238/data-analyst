@@ -96,6 +96,31 @@ def next(self, task, history):
 
 这种设计还有一个直接收益：**评测里的对照组也复用同一个循环**。自纠错消融里的「单步」和「自纠错」，用的是同一个 `run_react`，只是喂了不同的策略、给了不同的 `max_steps`。
 
+### 2.3 NativeToolPolicy：同一循环换「动作协议」
+
+JSON 文本动作有一个天然弱点：模型要在自由文本里手写 `{"action":"run_sql","input":{...}}`，动作合法性靠提示词与解析器兜底。原生 function calling 把这件事交给模型服务：请求带 `tools` 规范，模型返回结构化的 `tool_calls`，循环再把工具结果以 `role=tool` 回灌。`NativeToolPolicy` 就是这条路径，**循环与工具执行完全复用**，只换「模型怎么表达动作」：
+
+```python
+# agents/react.py -> NativeToolPolicy.next（伪代码）
+TOOLS_SPEC = [run_sql, run_python, list_schema, final_answer]   # JSON Schema 定义
+msg = llm.chat_tools(msgs, TOOLS_SPEC)        # 返回 assistant message（可能含 tool_calls）
+if not msg.tool_calls:                        # 纯文本 → 视为收尾
+    return final(msg.content)
+tc = msg.tool_calls[0]                        # 只执行/回灌第一个调用，保持协议完整
+if tc.name == "final_answer":                 # 工具化的收尾动作
+    return final(tc.arguments.answer)
+msgs += [assistant(tool_calls=[tc]), tool(tool_call_id=tc.id, content=observation)]
+return action(tc.name, tc.arguments)
+```
+
+三个细节：
+
+- **`final_answer` 是收尾工具。** 不收尾的 function calling 没有「停止」信号；把 final 做成工具，循环的终止条件与 JSON 协议保持一致。
+- **观察回灌仍要瘦身与脱敏。** 与 LLMPolicy 共用 `_shrink` 和 `redact_obj`，换协议不换上下文工程。
+- **只处理第一个调用。** 一次返回多个 `tool_calls` 时只执行并回灌第一条，避免 assistant 消息与实际回灌不匹配造成协议破坏。
+
+两种协议跑的是**同一个 ReAct 循环、同一套租户工具、同一任务集**，A/B 只改动作表达方式；对比口径与结果见 [评测体系](./07-evaluation.md) 第八节。
+
 ---
 
 ## 三、规划：把一句话拆成有序子问题

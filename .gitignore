@@ -23,6 +23,10 @@ build/
 # 本地会话记忆，不属于项目代码
 .workbuddy/
 
+# 测试与覆盖率缓存
+.pytest_cache/
+.coverage
+
 # BIRD 外部基准数据集（800MB，按需下载，不入库）
 /data/bird/
 

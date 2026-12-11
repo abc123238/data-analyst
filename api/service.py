@@ -1,9 +1,10 @@
 # 服务层纯逻辑（不依赖 FastAPI）：便于单测与服务解耦。
 import pathlib
+
 import config
+from llm.client import LLM
 from runtime import loop
 from telemetry import otel
-from llm.client import LLM
 
 _boot = [False]
 

@@ -3,3 +3,48 @@ name = "data-analyst-agent"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = []
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+# 只查代码质量类规则（E/F/I/W），不启用 BLE/S110 等与「有意降级路径」冲突的安全规则：
+# 探查失败降级、事件回调吞异常都是设计决策，不是疏漏。
+exclude = [".venv", "reports", "data", "traces", "eval/runs"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "W"]
+
+[tool.ruff.lint.per-file-ignores]
+# 自测/脚本必须先把环境变量与 config 路径指向临时目录，再导入业务模块（导入即读配置），
+# CLI 入口要先 reconfigure stdout（Windows 控制台中文），都属于有意为之的导入顺序。
+"**/selftest_*.py" = ["E402"]
+"main.py" = ["E402"]
+"enterprise/cli.py" = ["E402"]
+"scripts/*.py" = ["E402"]
+"eval/*.py" = ["E402"]
+
+[tool.mypy]
+python_version = "3.12"
+files = [
+    "agents", "llm", "runtime", "semantics", "skills", "tools",
+    "hitl", "sandbox", "telemetry", "storage", "enterprise", "api",
+    "workers", "config.py", "main.py",
+]
+ignore_missing_imports = true
+explicit_package_bases = true
+# 自测/评测脚本不纳入类型门禁：它们刻意用假对象与动态属性，强类型化收益低。
+exclude = '(selftest)'
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["agents", "llm", "runtime", "semantics", "skills", "tools", "hitl", "sandbox", "telemetry", "storage", "enterprise", "api", "workers", "config.py"]
+# 包内 selftest_* 是独立的端到端自测脚本（CI 单独执行），不作为被测对象计入覆盖率。
+omit = ["**/selftest*.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 22

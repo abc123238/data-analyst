@@ -25,11 +25,11 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import config
+from agents import explorer
+from eval.bird_bench import same_result
 from llm.client import LLM
 from runtime import loop
-from agents import explorer
 from telemetry import otel
-from eval.bird_bench import same_result
 
 DB = ROOT / "data" / "chinook" / "Chinook_Sqlite.sqlite"
 
@@ -129,7 +129,7 @@ def main() -> int:
     md = [f"# Chinook 真实数据案例（{stamp}）", "",
           f"- 数据：`data/chinook/Chinook_Sqlite.sqlite`（{n_tables} 张表，"
           f"{inv_n} 张发票，{d_lo[:10]} ~ {d_hi[:10]}；公开示例库，不入库）",
-          f"- 路径：外部库分流 → 语义块 `auto:sqlite_values` → `plan_external` → free-query 单轮探查",
+          "- 路径：外部库分流 → 语义块 `auto:sqlite_values` → `plan_external` → free-query 单轮探查",
           f"- 模型：`{llm.model}`，温度 `{llm.temperature}`；复核：独立参考 SQL + "
           f"`same_result`（行数一致、顺序无关、数值容差 1e-4）", ""]
 

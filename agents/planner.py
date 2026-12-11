@@ -81,11 +81,14 @@ def _keyword_plan(question: str) -> list:
             "sub_question": "整体营收概览（完成订单数、总营收、客单价）"}]
     i = 2
     if any(k in q for k in ["趋势", "营收", "收入", "增长", "同比", "环比", "月"]):
-        sub.append({"id": i, "skill": "revenue-trend", "sub_question": "月度营收趋势"}); i += 1
+        sub.append({"id": i, "skill": "revenue-trend", "sub_question": "月度营收趋势"})
+        i += 1
     if any(k in q for k in ["品类", "占比", "结构", "分类"]):
-        sub.append({"id": i, "skill": "category-breakdown", "sub_question": "各品类销售额及占比"}); i += 1
+        sub.append({"id": i, "skill": "category-breakdown", "sub_question": "各品类销售额及占比"})
+        i += 1
     if any(k in q for k in ["区域", "地区", "地域", "分布", "地方"]):
-        sub.append({"id": i, "skill": "region-analysis", "sub_question": "各区域销售额分布"}); i += 1
+        sub.append({"id": i, "skill": "region-analysis", "sub_question": "各区域销售额分布"})
+        i += 1
     if len(sub) == 1:
         sub.append({"id": 2, "skill": "revenue-trend", "sub_question": "月度营收趋势"})
     return sub

@@ -1,8 +1,8 @@
 # 模式门禁自测：企业模式缺配置拒绝启动；强隔离要求下 process 后端拒绝降级。
 # 运行：python -m enterprise.selftest_mode
 import os
-import sys
 import subprocess
+import sys
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")

@@ -8,7 +8,7 @@ try:
 except Exception:
     pass
 
-from agents import toolkit, react, explorer
+from agents import explorer, react, toolkit
 from tools import db
 
 

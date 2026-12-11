@@ -14,7 +14,8 @@
 import pathlib
 import sqlite3
 
-from semantics import auto, loader as metrics
+from semantics import auto
+from semantics import loader as metrics
 
 _BUILTIN_TABLES = {"orders", "order_items", "customers", "products"}
 

@@ -10,8 +10,8 @@ except Exception:
     pass
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
-from tools import db
 from agents.react import extract_json
+from tools import db
 
 _RUBRIC_SYS = """你是严格的数据分析报告评审。对报告从三个维度打 1-5 分并给总分：
 - faithfulness：结论是否有数据支撑、无杜撰
@@ -130,9 +130,9 @@ def _rule_judge(report: dict, item: dict | None, truths: dict) -> dict:
 
 
 def main() -> int:
-    from runtime import loop
-    from eval import truths
     import config
+    from eval import truths
+    from runtime import loop
     config.ensure_db()
     q = "近两年营收趋势和各品类占比怎么样"
     rep = loop.run(q, llm=None, auto_approve=True, verbose=False)

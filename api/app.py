@@ -2,20 +2,19 @@
 # 启动：uvicorn api.app:app --host 0.0.0.0 --port 8000
 # demo 默认 AUTH_MODE=off（仅 loopback 建议）；ENTERPRISE_MODE=1 强制身份/隔离/外部存储，缺失拒绝启动。
 import asyncio
-import time
 import json
-import uuid
 import pathlib
+import time
+import uuid
 
-from fastapi import (Depends, FastAPI, Header, HTTPException, Request, UploadFile,
-                     File, Form)
-from fastapi.responses import Response, StreamingResponse, HTMLResponse
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 import config
-from api import service, jobs, datasets
-from api.deps import require_perm, resolve_sse, check_rate
+from api import datasets, jobs, service
+from api.deps import check_rate, require_perm, resolve_sse
 from enterprise import audit, auth
 from enterprise.quota import QuotaExceeded
 from enterprise.rbac import Principal

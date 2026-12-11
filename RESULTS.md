@@ -170,7 +170,44 @@ mkdir -p data/chinook && curl -L -o data/chinook/Chinook_Sqlite.sqlite \
 
 成本：三模式一次 88 次调用、44,098+4,176 token、$0.0073、70.5s（deepseek-chat，温度 0，2026-12-11）；契约合法 44/44。工件：`eval/runs/planner_per_case_20261211.csv`、`eval/runs/planner_20261211.log`。复现：`python -m eval.planner_bench [--llm|--prompt-fix]`。
 
-## 8. 已知边界
+## 8. 工具协议 A/B（Day 8-9）
+
+同一 ReAct 循环、同一任务集（金标准 `dims` 展开的 40 个非 overview 子任务）、同一租户工具，只换动作表达：JSON 文本动作 vs 原生 function calling。主指标「最终数据正确」按金标准真值逐维度比对（`run_eval.check_item`），不是结果不变量自洽；修复闭环两臂共用（deepseek-chat，温度 0，单次运行，2026-12-11）。
+
+| 指标 | JSON 文本动作（现网） | 原生 function calling |
+| --- | --- | --- |
+| 最终数据正确 | **39/40 = 97.5%**（Wilson [87.1, 99.6]） | 36/40 = 90.0%（Wilson [76.9, 96.0]） |
+| 首轮无修复 | 16/40 | 11/40 |
+| 协议合法 | 166/167 动作可解析（1 条未解析） | **226/226 tool_call（0 未解析）** |
+| 平均步数（未修复任务） | 3.00（23 题） | 4.06（18 题） |
+| 触发修复/兜底 | 17 | 22 |
+| LLM 调用 | 184 | 248 |
+| token（入+出） | 279,581 + 45,308 | 498,324 + 72,988 |
+| 成本 / 耗时 | $0.0518 / 298.3s | $0.0902 / 401.7s |
+
+配对 McNemar（精确双侧）：最终数据正确 b=3 / c=0，**p=0.25**；首轮无修复 b=6 / c=1，p=0.125。均未达显著。
+
+结论：原生协议合法性 100%，但正确率没有提升（方向反而不利，3 条区域题 JSON 对/原生错），成本 +74%、墙钟 +35%、平均步数更多；**不改变现网默认**，`NativeToolPolicy` 保留为消融臂。失败里有 2 条是「行集合与数值都对、但没有排序，首位不是 Top1」——走过修复闭环并记为 `repaired`，因为不变量校验只查守恒/覆盖，查不出排序语义；另有 2 条区域/品类被问成 16 行交叉表（其中 1 条 JSON 也错）。
+
+复现：`python -m eval.protocol_bench`（逐题进度 + 检查点续跑；`--limit 6` 冒烟）。工件：`eval/runs/protocol_per_task_20261211.csv`、`eval/runs/protocol_20261211.log`，明细 `reports/protocol_bench.json`。
+
+## 9. 工程化质量门禁（Day 10）
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .                        # 0 error
+mypy                                # 生产范围 48 模块 0 error
+pytest --cov --cov-report=term      # 67 项；覆盖率 23.38%（门槛 22%）
+```
+
+- lint：ruff 显式 `select = ["E4","E7","E9","F","I","W"]`，120 列；首轮 143 个问题 → 自动修 72、手工修 10、62 条 E402 经评估用 per-file-ignores 放行（selftest/scripts/eval 必须先设环境再导入；两个 CLI 先 reconfigure stdout），最终 0 error。不启用 BLE/S110——吞异常在降级路径里是有意设计。
+- 类型：mypy 门禁锁定生产 48 模块（`--exclude '(selftest)'`、`--explicit-package-bases`），修复 21 个真实类型问题（类内 `def list` 遮蔽内置类型导致返回注解失效 → `builtins.list`；缺注解；`sys.stdout.reconfigure` 探测；重试循环缺兜底 raise）。eval/selftest 刻意使用假对象与动态属性，不纳入类型门禁。
+- 单测：`tests/` 12 个文件、67 项离线用例，覆盖 ReAct 循环与两种协议策略（含 tool 角色回灌）、规划归一化/关键词回退、结果不变量、技能加载、协议分类器、McNemar/Wilson、脱敏、HITL、OTel、语义层分流。
+- 覆盖率：生产包实测 23.38%，`fail_under = 22`；omit 包内 selftest 脚本。低数字是口径选择：SQL 执行、PG/S3 适配器、API 链路等集成路径由 20+ 个 selftest、评测与回放 job 覆盖，不用集成测试凑覆盖率。
+- 技能清理：补齐 `skills/overview` 与 `skills/region-analysis` 的 SKILL.md，四个技能正文统一 `status='completed'` 口径。
+- CI：新增独立 `quality` job（ruff → mypy → pytest --cov），与自测、回放、PG、镜像 job 并列。
+
+## 10. 已知边界
 
 - 回放只验证「录制时的真实产出」能通过逐维度断言；规则 rubric 是机制性满分，不等于在线裁判分。
 - 在线数字依赖模型与温度：未固定温度时同一份代码跑出过 34/36 与 36/36。
@@ -178,8 +215,11 @@ mkdir -p data/chinook && curl -L -o data/chinook/Chinook_Sqlite.sqlite \
 - BIRD 需要自行下载数据集并消耗 API 预算；仓库不包含数据集。
 - Chinook 案例只有 3 题、由作者出题，是链路冒烟而非外部效度；free-query 无断言/无模板兜底，正确性依赖在线模型与外部复核。
 - 规划评测 44 题、单次运行（温度 0）；exact 依赖期望策略（含糊题默认 overview+trend 是一种标注选择）；最小化提示是消融，未改线上规划器。
+- 工具协议 A/B 为单次运行（温度 0）、40 题配对；「最终数据正确」采用金标准维度断言，含排序/首位约定；修复层的不变量校验不覆盖排序语义，`repaired` 不等于真值正确。
+- 单元测试覆盖率为 23.38%，只统计 pytest 直接覆盖的纯逻辑；集成路径依赖 selftest 脚本与评测回放，二者口径不可互换。
+- 补齐 overview/region-analysis 的 SKILL.md 后，在线探查的区域题 guide 会多注入一份口径正文；该变更未重跑协议 A/B（A/B 的结论对象是动作协议，不是提示词内容）。
 
-## 9. 变更记录
+## 11. 变更记录
 
 - 2026-12-11：新增 `eval/recordings/llm.json` 录制；`record_golden` 的 meta 记录温度/耗时/token/延迟/成本；`.env.example` 固定温度 0。
 - 2026-12-11（Day 2）：温度 0 连跑 3 次在线评测并归档日志（`eval/runs/`）；CI 增加无 Key 的 llm.json 回放 job；`telemetry.usage_summary()` 统一输出 LLM 用量。
@@ -187,3 +227,5 @@ mkdir -p data/chinook && curl -L -o data/chinook/Chinook_Sqlite.sqlite \
 - 2026-12-11（Day 5）：BIRD 逐题工件 CSV + 配对 McNemar 检验（`eval/bird_mcnemar.py`、`eval/fixtures/bird_mini_*.json`）；验证器 vs 同批投票 p=0.0054（显著），语义块净 +3.0pt p=0.146（未达显著）；`bird_bench --mini` 固定 10 题冒烟子集。
 - 2026-12-11（Day 6）：Chinook 真实数据案例（`scripts/chinook_case.py`）：外部库 free-query 端到端 3/3 经独立参考 SQL 复核（工件 `eval/runs/chinook_case_20261211.md`）；修 free-query 结论为字典原样输出的问题；`/data/chinook/` 加入 `.gitignore`。
 - 2026-12-11（Day 7）：规划层评测（`eval/planner_bench.py`）：44 题三模式配对（关键词 33/44、LLM 36/44、最小化提示 40/44），三组 McNemar 均未达显著；定位「零漏规划、失误全是多规划」，最小化提示以 3 条漏规划换 1 条多规划，未上线；逐题 CSV + 日志入库。
+- 2026-12-11（Day 8-9）：工具协议 A/B（`eval/protocol_bench.py`）：40 个子任务逐题配对，JSON 文本动作 39/40 vs 原生 function calling 36/40（McNemar p=0.25）；原生协议合法 226/226 但调用 +35%、token +78%、成本 +74%，未上线；逐题 CSV + 日志入库，检查点支持续跑。
+- 2026-12-11（Day 10）：工程化质量门禁：`pyproject.toml` 增加 ruff/mypy/pytest/coverage 配置，`requirements-dev.txt` 锁版本；ruff 0 error、mypy 生产 48 模块 0 error；新增 `tests/` 12 文件 67 项离线单测，覆盖率 23.38%（门槛 22%）；补齐 `skills/overview`、`skills/region-analysis` 的 SKILL.md；CI 新增 `quality` job。

@@ -1,8 +1,8 @@
 # 工具注册表：agent 循环可调用的工具，统一返回 {ok, ...} 观察结果。
 # 每次调用打一个 tool span 并累加 tool_calls_total{tool,ok} 指标。
 from agents import sqlcheck
+from telemetry.otel import incr, span
 from tools import pyexec
-from telemetry.otel import span, incr
 
 
 def _store():

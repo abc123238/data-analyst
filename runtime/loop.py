@@ -4,14 +4,13 @@ import os
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from telemetry.otel import span, incr, observe
+import config
+from agents import explorer, planner, reporter
 from hitl.gate import require_approval
-from agents import planner, explorer, reporter
-from semantics import loader as metrics
 from semantics import context as sem_context
 from skills import loader
 from storage.factory import get_dataset_store
-import config
+from telemetry.otel import incr, observe, span
 
 
 def _concurrency(n: int) -> int:
@@ -92,7 +91,7 @@ def run(question: str, llm=None, auto_approve: bool = False, verbose: bool = Tru
 
         workers = _concurrency(len(plan))
         if workers <= 1:
-            findings = [investigate_one(p) for p in plan]
+            findings: list = [investigate_one(p) for p in plan]
         else:
             log(f"  [并行探查] {workers} 路并发")
             findings = [None] * len(plan)

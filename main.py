@@ -1,16 +1,18 @@
 # CLI 入口：python main.py "问一句"  → 生成带图表的分析报告 + 轨迹 + 指标
 import sys
 
-try:
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-except Exception:
-    pass
+_reconfigure = getattr(sys.stdout, "reconfigure", None)
+if _reconfigure is not None:
+    try:
+        _reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
 
 import config
+from hitl.gate import ApprovalDenied
+from llm.client import LLM
 from runtime import loop
 from telemetry import otel
-from llm.client import LLM
-from hitl.gate import ApprovalDenied
 
 _USAGE = '用法: python main.py [--yes] "你的问题"'
 
@@ -53,11 +55,11 @@ def main():
     print(f"\n报告：{result['report_path']}")
     for c in result["charts"]:
         print(f"图表：{c}")
-    print(f"\n===== 可观测 =====")
+    print("\n===== 可观测 =====")
     print(f"  span 数：{otel.span_count()}")
     print(f"  LLM tokens：{tokens:.0f}  估算成本：${cost:.6f}  工具调用：{tools:.0f}")
     print(f"  轨迹文件：{otel.trace_path()}")
-    print(f"  指标文件：telemetry/metrics.json")
+    print("  指标文件：telemetry/metrics.json")
 
 
 if __name__ == "__main__":

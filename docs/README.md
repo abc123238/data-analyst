@@ -80,12 +80,12 @@ config.py            路径与运行时配置
 data/seed.py         标准库生成演示库（固定种子可复现）
 runtime/loop.py      编排：规划→探查→HITL→汇总，每步打 span
 agents/
-  react.py           通用 tool-calling 循环 + LLMPolicy/ScriptedPolicy
+  react.py           通用 tool-calling 循环 + LLMPolicy/NativeToolPolicy/ScriptedPolicy
   toolkit.py         工具注册表：list_schema / run_sql / run_python
   planner.py         规划智能体：LLM 出计划，回退关键词
   explorer.py        探查子 agent：上下文隔离 + 降级模板
   reporter.py        汇总：聚合摘要 + 沙箱绘图 + 出报告
-skills/loader.py     SKILL.md 渐进加载
+skills/loader.py     SKILL.md 渐进加载（overview/trend/category/region 四技能）
 tools/
   db.py              只读 SQL + 危险语句拦截
   pyexec.py          沙箱执行 Python
@@ -93,8 +93,9 @@ tools/
 sandbox/executor.py  可插拔沙箱 process/docker/e2b；demo 自动降级，企业模式强制强隔离
 telemetry/otel.py    轨迹(JSONL)+指标(counters/histograms)，可选 OTLP→Jaeger
 hitl/gate.py         人在回路闸门
-llm/client.py        标准库 urllib，兼容 OpenAI 协议网关
-eval/                金标准回归 + 语义错检出与定向重写 + 报告质量评审 + BIRD 外部基准/配对 McNemar + 规划层评测 + CI 门禁
+llm/client.py        标准库 urllib，兼容 OpenAI 协议网关（含 tools/tool_calls）
+eval/                金标准回归 + 语义错检出与定向重写 + 报告质量评审 + BIRD 外部基准/配对 McNemar + 规划层评测 + 工具协议 A/B + CI 门禁
+tests/               pytest 离线单测（67 项）；pyproject.toml 配 ruff/mypy/pytest/coverage
 semantics/           指标口径唯一真值源：metrics.json + loader（生成与校验共用）
 api/                 FastAPI：同步/异步/SSE/任务/数据接入/前端托管
   deps.py            鉴权依赖：Bearer/API_KEY → Principal，RBAC + SSE ticket + 限流
@@ -116,6 +117,8 @@ web/index.html       零构建前端：SSE 进度 + 指标卡 + 图表 + 报告
 | 语义块显著性 | 配对 McNemar | **p=0.146（未达显著）** | 同模板对照 42.0% → 45.0%，500 题逐题配对 |
 | 真实数据案例 | Chinook 端到端复核 | **3/3** | 11 表 / 412 发票；独立参考 SQL + `same_result`；free-query 路径 |
 | 规划层评测 | 技能集合 exact（关键词 / LLM / 最小化提示） | **33 / 36 / 40（共 44）** | 金标准 dims + 8 压力题；配对 McNemar 均未达显著（p=0.09–0.55） |
+| 工具协议 A/B | 最终数据正确（JSON vs 原生 FC） | **39/40 vs 36/40（p=0.25）** | 40 个非 overview 子任务逐题配对；原生协议合法 226/226，但成本 +74%（$0.0518 → $0.0902），未上线 |
+| 工程化门禁 | ruff / mypy / pytest | **0 error / 48 模块 0 error / 67 项、覆盖率 23.38%** | 离线秒级；CI 独立 quality job；omit 包内自测脚本 |
 | CI 门禁 | 工具成功率 | ≥ 0.99 | 固定 3 问题负载 |
 | CI 门禁 | 单次耗时 p95 | ≤ 20000ms | 墙钟 |
 | CI 门禁 | LLM 延迟 / 成本 | ≤ 30s / ≤ $0.10 | 在线实判，离线如实 SKIP |

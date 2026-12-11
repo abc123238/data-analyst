@@ -1,6 +1,7 @@
 # 沙箱后端自测：验证 process 后端可执行并产物回传；报告 docker/e2b 可用性（不自动拉镜像）。
 # 运行：python -m sandbox.selftest_backend
-import sys, os
+import os
+import sys
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")

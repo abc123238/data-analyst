@@ -1,5 +1,6 @@
 # 技能加载器：SKILL.md 渐进加载——规划阶段只看 name/description，真正用到某技能时才读全文正文。
-import pathlib, re
+import pathlib
+import re
 
 ROOT = pathlib.Path(__file__).parent
 

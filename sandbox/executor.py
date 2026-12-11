@@ -1,6 +1,14 @@
 # 可插拔执行沙箱：process（进程级，零依赖兜底）/ docker（容器真隔离）/ e2b（远程，可选）。
 # demo 下不可用自动降级 process；企业模式（或 SANDBOX_REQUIRE_ISOLATION=1）拒绝降级，缺强隔离即报错。
-import subprocess, sys, tempfile, pathlib, json, os, time, importlib.util, shutil
+import importlib.util
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
 
 IMAGE = lambda: os.environ.get("SANDBOX_IMAGE", "python:3.12-slim")  # noqa: E731
 _docker_ok = None  # 缓存 docker 可用性

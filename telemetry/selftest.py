@@ -1,6 +1,8 @@
 # 指标自测：模拟两次 LLM 调用，验证 token / 成本 / 延迟 指标管线正确聚合（离线可跑）。
 # 运行：python -m telemetry.selftest
-import sys, os, pathlib
+import os
+import pathlib
+import sys
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")

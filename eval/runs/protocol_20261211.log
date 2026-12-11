@@ -1,0 +1,98 @@
+工具协议 A/B：40 个子任务；语义来源 builtin:metrics.json；模型 deepseek-chat
+JSON 动作保真：LLMPolicy 文本协议；原生：tools/tool_calls，均绑定同一租户工具
+
+  [json 1/40] revenue-trend      OK rows=24 steps=1 repair=repaired 7.3s
+  [json 2/40] revenue-trend      OK rows=24 steps=1 repair=repaired 8.1s
+  [json 3/40] revenue-trend      OK rows=24 steps=1 repair=repaired 10.1s
+  [json 4/40] revenue-trend      OK rows=24 steps=1 repair=repaired 7.7s
+  [json 5/40] revenue-trend      OK rows=24 steps=1 repair=repaired 7.8s
+  [json 6/40] revenue-trend      OK rows=24 steps=2 repair=fellback 3.6s
+  [json 7/40] category-breakdown OK rows=4 steps=2 repair=none 3.4s
+  [json 8/40] category-breakdown OK rows=4 steps=3 repair=none 4.3s
+  [json 9/40] category-breakdown OK rows=4 steps=3 repair=none 5.6s
+  [json 10/40] category-breakdown OK rows=4 steps=2 repair=none 3.5s
+  [json 11/40] category-breakdown OK rows=4 steps=2 repair=none 2.6s
+  [json 12/40] category-breakdown OK rows=4 steps=3 repair=none 5.3s
+  [json 13/40] region-analysis    OK rows=4 steps=2 repair=none 2.4s
+  [json 14/40] region-analysis    OK rows=4 steps=2 repair=none 2.9s
+  [json 15/40] region-analysis    OK rows=4 steps=2 repair=none 2.6s
+  [json 16/40] region-analysis    OK rows=4 steps=2 repair=none 3.0s
+  [json 17/40] region-analysis    OK rows=4 steps=2 repair=none 2.2s
+  [json 18/40] region-analysis    OK rows=4 steps=2 repair=none 4.7s
+  [json 19/40] revenue-trend      OK rows=24 steps=2 repair=fellback 9.5s
+  [json 20/40] category-breakdown OK rows=4 steps=2 repair=fellback 12.3s
+  [json 21/40] region-analysis    FAIL rows=16 steps=5 repair=none 9.1s
+  [json 22/40] category-breakdown OK rows=4 steps=3 repair=none 6.4s
+  [json 23/40] revenue-trend      OK rows=24 steps=2 repair=fellback 12.4s
+  [json 24/40] category-breakdown OK rows=4 steps=2 repair=none 12.3s
+  [json 25/40] region-analysis    OK rows=4 steps=6 repair=none 9.4s
+  [json 26/40] revenue-trend      OK rows=24 steps=2 repair=fellback 13.8s
+  [json 27/40] category-breakdown OK rows=4 steps=6 repair=none 7.7s
+  [json 28/40] region-analysis    OK rows=4 steps=2 repair=none 9.1s
+  [json 29/40] region-analysis    OK rows=4 steps=2 repair=none 7.2s
+  [json 30/40] category-breakdown OK rows=4 steps=4 repair=none 6.0s
+  [json 31/40] revenue-trend      OK rows=24 steps=2 repair=fellback 12.1s
+  [json 32/40] region-analysis    OK rows=4 steps=2 repair=none 7.7s
+  [json 33/40] category-breakdown OK rows=4 steps=8 repair=none 9.2s
+  [json 34/40] revenue-trend      OK rows=24 steps=1 repair=repaired 9.0s
+  [json 35/40] revenue-trend      OK rows=24 steps=1 repair=repaired 9.3s
+  [json 36/40] revenue-trend      OK rows=24 steps=1 repair=repaired 10.8s
+  [json 37/40] revenue-trend      OK rows=24 steps=2 repair=fellback 8.7s
+  [json 38/40] region-analysis    OK rows=4 steps=2 repair=none 8.7s
+  [json 39/40] region-analysis    OK rows=4 steps=1 repair=repaired 14.7s
+  [json 40/40] revenue-trend      OK rows=24 steps=1 repair=repaired 5.8s
+== JSON 文本动作（现网） ==
+最终数据正确 39/40 = 97.5%（Wilson [87.1%, 99.6%]）；首轮无修复 16/40；平均步数（未修复任务）3.00
+协议分类：{'action': 166, 'unparsed': 1}
+资源：184 次调用；token 279581+45308；$0.0518；298.3s
+  [native 1/40] revenue-trend      OK rows=24 steps=1 repair=repaired 8.7s
+  [native 2/40] revenue-trend      OK rows=24 steps=1 repair=repaired 9.7s
+  [native 3/40] revenue-trend      OK rows=24 steps=1 repair=repaired 8.9s
+  [native 4/40] revenue-trend      OK rows=24 steps=1 repair=repaired 7.3s
+  [native 5/40] revenue-trend      OK rows=24 steps=1 repair=repaired 9.5s
+  [native 6/40] revenue-trend      OK rows=24 steps=2 repair=fellback 3.9s
+  [native 7/40] category-breakdown OK rows=4 steps=4 repair=none 4.3s
+  [native 8/40] category-breakdown OK rows=4 steps=4 repair=none 6.3s
+  [native 9/40] category-breakdown OK rows=4 steps=1 repair=repaired 8.1s
+  [native 10/40] category-breakdown OK rows=4 steps=3 repair=none 4.2s
+  [native 11/40] category-breakdown OK rows=4 steps=4 repair=none 4.2s
+  [native 12/40] category-breakdown OK rows=4 steps=4 repair=none 4.4s
+  [native 13/40] region-analysis    OK rows=4 steps=2 repair=none 5.7s
+  [native 14/40] region-analysis    OK rows=4 steps=4 repair=none 5.0s
+  [native 15/40] region-analysis    FAIL rows=4 steps=1 repair=repaired 6.4s
+  [native 16/40] region-analysis    OK rows=4 steps=4 repair=none 5.3s
+  [native 17/40] region-analysis    OK rows=4 steps=3 repair=none 2.8s
+  [native 18/40] region-analysis    FAIL rows=4 steps=1 repair=repaired 5.4s
+  [native 19/40] revenue-trend      OK rows=24 steps=2 repair=fellback 15.6s
+  [native 20/40] category-breakdown OK rows=4 steps=2 repair=none 9.1s
+  [native 21/40] region-analysis    FAIL rows=16 steps=5 repair=none 7.2s
+  [native 22/40] category-breakdown FAIL rows=16 steps=6 repair=none 9.0s
+  [native 23/40] revenue-trend      OK rows=24 steps=2 repair=fellback 14.3s
+  [native 24/40] category-breakdown OK rows=4 steps=2 repair=none 12.2s
+  [native 25/40] region-analysis    OK rows=4 steps=8 repair=none 8.7s
+  [native 26/40] revenue-trend      OK rows=24 steps=2 repair=fellback 14.1s
+  [native 27/40] category-breakdown OK rows=4 steps=7 repair=none 11.4s
+  [native 28/40] region-analysis    OK rows=4 steps=2 repair=fellback 14.0s
+  [native 29/40] region-analysis    OK rows=4 steps=2 repair=fellback 24.6s
+  [native 30/40] category-breakdown OK rows=4 steps=2 repair=fellback 13.0s
+  [native 31/40] revenue-trend      OK rows=24 steps=2 repair=fellback 13.2s
+  [native 32/40] region-analysis    OK rows=4 steps=2 repair=fellback 14.1s
+  [native 33/40] category-breakdown OK rows=4 steps=7 repair=none 13.8s
+  [native 34/40] revenue-trend      OK rows=24 steps=1 repair=repaired 11.4s
+  [native 35/40] revenue-trend      OK rows=24 steps=1 repair=repaired 29.4s
+  [native 36/40] revenue-trend      OK rows=24 steps=2 repair=fellback 10.4s
+  [native 37/40] revenue-trend      OK rows=24 steps=2 repair=fellback 19.7s
+  [native 38/40] region-analysis    OK rows=4 steps=2 repair=none 11.0s
+  [native 39/40] region-analysis    OK rows=4 steps=2 repair=none 9.3s
+  [native 40/40] revenue-trend      OK rows=24 steps=1 repair=repaired 6.1s
+== 原生 function calling ==
+最终数据正确 36/40 = 90.0%（Wilson [76.9%, 96.0%]）；首轮无修复 11/40；平均步数（未修复任务）4.06
+协议分类：{'tool_call': 226}
+资源：248 次调用；token 498324+72988；$0.0902；401.7s
+
+配对（最终数据正确）：json 对 & native 错 = 3，native 对 & json 错 = 0（McNemar 精确 p = 0.2500）
+配对（首轮无修复）：json 对 & native 错 = 6，native 对 & json 错 = 1（McNemar 精确 p = 0.1250）
+触发修复/兜底：{'json': 17, 'native': 22}
+
+逐题工件：D:\data-analyst-agent\eval\runs\protocol_per_task_20261211.csv
+明细 JSON：D:\data-analyst-agent\reports\protocol_bench.json

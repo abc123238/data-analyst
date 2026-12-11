@@ -1,9 +1,9 @@
 # 存储适配器自测：默认 SQLite/本地实现契约；PG/S3 缺驱动或未配置时 SKIP。
 # 运行：python -m storage.selftest_adapters
 import os
+import pathlib
 import sys
 import tempfile
-import pathlib
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -16,10 +16,11 @@ for _k in ("ENTERPRISE_MODE", "AUTH_MODE", "API_KEY"):
 
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="store_"))
 import config
+
 config.JOBS = tmp / "jobs.db"
 config.DATA = tmp / "analytics.db"
 
-from storage.factory import get_job_repo, get_dataset_store, get_object_store
+from storage.factory import get_dataset_store, get_job_repo
 from storage.objects_local import LocalObjectStore
 
 results = []

@@ -1,7 +1,8 @@
 # 自纠错消融基准：同一策略下，对比「单步不重试」与「读错误→重试」在故障注入集上的成功率。
 # 每个用例按顺序给出若干次 SQL 尝试（前面故意写错，最后一条正确；或全部错误用于测终止）。
 # 目的：把「自纠错到底带来多少提升」量化为可写进简历的数字，并按故障类型给出结果分布。
-import sys, pathlib
+import pathlib
+import sys
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -9,7 +10,7 @@ except Exception:
     pass
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
-from agents import toolkit, react
+from agents import react, toolkit
 
 _TOOLS = {"run_sql": toolkit.run_sql}
 

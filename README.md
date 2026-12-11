@@ -58,11 +58,21 @@ python -m eval.planner_bench                # 关键词基线（无 API 成本�
 python -m eval.planner_bench --llm          # 加在线规划器
 python -m eval.planner_bench --prompt-fix   # 加最小化提示消融
 
+# 7d) 工具协议 A/B（JSON 文本动作 vs 原生 function calling；同一 ReAct 循环与任务集）
+python -m eval.protocol_bench               # 全量 40 题 × 2 协议（需 API Key）
+python -m eval.protocol_bench --limit 6     # 冒烟；逐题进度落盘，检查点可续跑
+
 # 8) 容错自测（策略崩溃/工具报错/未知工具/LLM 失败降级）
 python -m agents.selftest_fault
 
 # 9) 指标管线自测（模拟 LLM 调用，验证 token/成本/延迟聚合）
 python -m telemetry.selftest
+
+# 10) 工程化质量门禁（离线、秒级：lint + 类型 + 单测覆盖率）
+pip install -r requirements-dev.txt
+ruff check .                        # 0 error
+mypy                                # 生产范围 48 模块 0 error
+pytest --cov --cov-report=term      # 67 项，覆盖率 23.38%（门槛 22%）
 ```
 
 产出在 `reports/`：一份 `.md` 报告 + 若干 `.svg` 图表。
@@ -92,7 +102,7 @@ config.py            路径与运行时配置
 data/seed.py         标准库生成演示库（零售订单数据，固定种子可复现）
 runtime/loop.py      运行时主循环：规划→探查→HITL→汇总，每步打 OTel span
 agents/
-  react.py           通用 tool-calling 循环 + LLMPolicy/ScriptedPolicy（策略可替换）
+  react.py           通用 tool-calling 循环 + LLMPolicy/NativeToolPolicy/ScriptedPolicy（策略可替换）
   toolkit.py         工具注册表：run_sql / run_python / list_schema
   planner.py         规划智能体：LLM 出计划，回退关键词规划
   explorer.py        探查子 agent：每子问题跑独立工具循环，上下文隔离
@@ -111,8 +121,13 @@ semantics/           指标口径唯一真值源（JSON，零依赖）+ 外部�
   selftest_auto.py / selftest_context.py  自动语义层 25 项本地自测
 skills/              SKILL.md 渐进加载（规划只看索引，用到才读正文）
   loader.py
+  overview/SKILL.md
   revenue-trend/SKILL.md
   category-breakdown/SKILL.md
+  region-analysis/SKILL.md
+tests/               pytest 单测（67 项，离线）：ReAct/协议策略/规划/断言/技能/统计/脱敏/HITL/OTel
+pyproject.toml       ruff / mypy / pytest / coverage 配置（生产范围类型门禁 + lint 规则集）
+requirements-dev.txt 质量门禁工具链（pytest + pytest-cov + ruff + mypy，锁版本）
 tools/
   db.py              只读 SQL + 风险分级（危险语句拒绝）
   pyexec.py          沙箱执行 Python
@@ -126,7 +141,7 @@ telemetry/
   traces/            span 轨迹 JSONL（含 parent_id 父子链、耗时、状态）
   metrics.json       指标汇总（token/成本/延迟直方图/工具调用/成功率）
 hitl/gate.py         人在回路闸门：危险/发布动作前人工确认
-llm/client.py        标准库 urllib 实现，兼容 OpenAI 协议网关
+llm/client.py        标准库 urllib 实现，兼容 OpenAI 协议网关（chat / chat_tools）
 eval/
   run_eval.py        统一评测：① 金标准回归 ② 语义错检出 ③ 报告质量评审
   selfcheck_bench.py 语义错检出与定向重写：变异集召回/误报 + 盲改对照
@@ -135,6 +150,7 @@ eval/
   bird_bench.py      外部基准：BIRD Mini-Dev 500 题，执行准确率 EX（唯一有外部效度的指标）
   bird_mcnemar.py    BIRD 配对显著性：逐题 2x2 + 精确 McNemar + 逐题工件 CSV
   planner_bench.py   规划层评测：技能集合 exact / 微平均 P-R-F1 / 配对 McNemar（关键词 vs LLM）
+  protocol_bench.py  工具协议 A/B：JSON 文本动作 vs 原生 function calling（逐题配对 McNemar，token/成本/耗时对比）
   fixtures/          离线夹具：10 题配对样本，锁定 McNemar 计算口径
   runs/              评测证据：BIRD/McNemar/Chinook 案例工件与日志
   golden.json        金标准问题集
@@ -178,14 +194,14 @@ web/index.html       最小可视化前端（原生 JS + SSE，零构建）：�
 Dockerfile           生产镜像（非 root 用户 + HEALTHCHECK，uvicorn 启动）
 docker-compose.yml   api + 可选 jaeger 一键起
 requirements-api.txt / requirements-optional.txt  可选依赖（FastAPI / MCP、OTel、E2B）
-.github/workflows/ci.yml   CI：自测 + 评测回归 + 镜像构建
+.github/workflows/ci.yml   CI：quality（ruff/mypy/pytest）+ 自测 + 评测回归 + 回放 + 镜像构建
 ```
 
 ## 2026-Q4 热点能力落点
 
 | 热点能力 | 本项目的落点 |
 |---|---|
-| agent loop | `agents/react.py`：ReAct tool-calling 循环，策略与工具执行解耦；在线 LLM 决策、离线 Scripted 策略跑同一套循环，带最大步数与终止条件 |
+| agent loop | `agents/react.py`：ReAct tool-calling 循环，策略与工具执行解耦；在线 LLM 决策、离线 Scripted 策略跑同一套循环，带最大步数与终止条件。原生 function calling（`NativeToolPolicy` + `LLM.chat_tools`）与 JSON 文本动作走同一循环做 A/B：协议合法率 100%，但 40 题配对正确率无显著差异、成本 +74%，未上线（`eval/protocol_bench.py`） |
 | 语义层 | `semantics/metrics.json`：指标口径（营收=SUM(amount) WHERE status='completed'）、维度与 join 基数、枚举值、时间窗规则的唯一真值源；`prompt_block()` 注入提示词约束生成，`truth_context()` 供结果断言取基准——生成与校验共用一份定义，不漂移。`semantics/auto.py` + `context.py` 让外部库/上传数据集自动获得语义块：优先读 `database_description/*.csv` 的人工列含义与代码值，没有则从 SQLite 抽值域/外键兜底；`runtime/loop.py` 按库分流，内置库行为不变，外部库改走 `free-query` 通用查询，不再硬注入零售口径 |
 | SQL 静态校验 | `agents/sqlcheck.py`：执行前用 SQLite `EXPLAIN` 编译语句（不执行）拦语法/表名/列名/函数名错，并检测隐式笛卡尔积；命中即返回错误观察，省掉一次模型往返 |
 | SQL 自纠错 | 分三层：编译期拦结构性错（`sqlcheck`）→ 结果不变量抓「能跑但算错」的语义错（`agents/verify.py`：守恒/量级/覆盖/计数）→ 带偏差定向重写（`explorer._rewrite`），模板仅作最后兜底。finding 用 `repair_mode` 区分 `repaired`/`fellback`，**模板兜底不计入模型修复** |
@@ -194,7 +210,7 @@ requirements-api.txt / requirements-optional.txt  可选依赖（FastAPI / MCP�
 | SKILL.md 渐进加载 | `skills/loader.py`：规划阶段只读 name/description，实际用到才 `load()` 全文 |
 | MCP 工具层 | `tools/mcp_servers.py`：db / py 两个 FastMCP server（只读 SQL、沙箱执行） |
 | sandbox | `sandbox/executor.py`：可插拔后端 process/docker/e2b；docker 容器 `--network=none --memory --cpus --read-only` 真隔离；demo 不可用自动降级 process，企业模式强制 docker/e2b、缺则 fail-closed；环境变量白名单（不泄漏 Key）、超时、SQL 只读连接+限行 |
-| eval flywheel | `eval/run_eval.py`：① 金标准回归（36 条 / 6 类，含 6 条留出，按 dims 逐维度比对独立真值，双路交叉校验）② 语义错检出与定向重写（24 条语义变异、7 类错误族：检出 **24/24**（Wilson 95% 下界 **86.2%**）、正确查询误报 **0/12**（上界 **24.3%**）；带偏差重写 **19/24** vs 盲改 **6/24**，首组 8 条 **8/8** vs **3/8**）③ 报告质量评审（双口径：离线规则 rubric 均值 5.00/5；在线 LLM-as-judge 均值 4.42~4.44/5、≥4 分 35~36/36（3 次））；`scripts/record_golden.py` 录制真实模型结果、`python -m eval.run_eval --replay --recordings=eval/recordings/llm.json` 离线回放（无 Key）；`eval/planner_bench.py` 规划层 44 题三模式配对（exact 33/36/40，McNemar p=0.09~0.55 未达显著）。`eval/repair_bench.py` 仅作修复循环的终止条件测试，其成功率是作者预写 SQL 序列的构造值，**不作为能力指标** |
+| eval flywheel | `eval/run_eval.py`：① 金标准回归（36 条 / 6 类，含 6 条留出，按 dims 逐维度比对独立真值，双路交叉校验）② 语义错检出与定向重写（24 条语义变异、7 类错误族：检出 **24/24**（Wilson 95% 下界 **86.2%**）、正确查询误报 **0/12**（上界 **24.3%**）；带偏差重写 **19/24** vs 盲改 **6/24**，首组 8 条 **8/8** vs **3/8**）③ 报告质量评审（双口径：离线规则 rubric 均值 5.00/5；在线 LLM-as-judge 均值 4.42~4.44/5、≥4 分 35~36/36（3 次））；`scripts/record_golden.py` 录制真实模型结果、`python -m eval.run_eval --replay --recordings=eval/recordings/llm.json` 离线回放（无 Key）；`eval/planner_bench.py` 规划层 44 题三模式配对（exact 33/36/40，McNemar p=0.09~0.55 未达显著）；`eval/protocol_bench.py` 工具协议 A/B（JSON 文本动作 vs 原生 function calling，40 个子任务逐题配对）：最终数据正确 **39/40 vs 36/40**（McNemar p=0.25），原生协议合法 **226/226** 但成本 **+74%**（$0.0518 → $0.0902），**未上线**。`eval/repair_bench.py` 仅作修复循环的终止条件测试，其成功率是作者预写 SQL 序列的构造值，**不作为能力指标** |
 | 外部基准 | `eval/bird_bench.py`：BIRD Mini-Dev **500 题 / 11 个真实跨领域库**。单轮基线 **41.4%**（207/500），`--gold` 用官方标注 SQL 自检评测器得 **500/500**；`--mini` 固定 10 题冒烟子集。官方列描述语义块 `--semantic` **45.0%**（同模板对照 42.0%，净 **+3.0pt**，配对 McNemar **p=0.146 未达显著**）；`--verify` 语义块 + 4 候选 + 验证器 **51.8%**（259/500，同批多数投票 48.0%，净 **+3.8pt**，McNemar **p=0.0054**，oracle 57.8%；vs 单轮 p<0.0001）。前一轮四种消融（`--repair`/`--probe`/`--probe-empty`/`--vote`）**全部落在提示词波动带内，不算增益**。与自造库 36/36 相差 **58pt**，这个差距才是「自测满分」的虚高幅度；`eval/bird_mcnemar.py` 负责配对检验与逐题工件 |
 | OTel tracing | `telemetry/otel.py`：pipeline/planner/explorer/reporter/tool/llm 全链路 span（父子链、耗时、状态）落 JSONL；配 `OTEL_EXPORTER_OTLP_ENDPOINT` 即实时发往 Jaeger |
 | Metrics | token / 成本 / 延迟直方图 / 工具调用成功率 → `metrics.json`；`record_llm` 从 API usage 采集 |
@@ -203,6 +219,7 @@ requirements-api.txt / requirements-optional.txt  可选依赖（FastAPI / MCP�
 | 可视化前端 | `web/index.html`：原生 JS + `EventSource`(SSE) 实时进度，指标卡 + SVG 图表 + 极简 markdown 渲染，走 `/analyze/async → /jobs/{id}/events → /jobs/{id}` 完整异步链路；零构建、随服务托管于 `/` |
 | 数据接入 | `api/datasets.py`：CSV/TSV/TXT/JSON/Excel(xlsx·xls) 上传→按魔数分流解析、编码/分隔符自适应→类型推断(INTEGER/REAL/TEXT)→建表；表名白名单 + 列名双引号转义防注入 + 保护内置核心表；分析链按 live schema 自动可见 |
 | 性能/成本门禁 | `eval/gate.py`：固定负载按阈值断言 工具成功率 / 单次耗时 p95 / LLM 延迟 p95 / 总成本，超标非零退出进 CI；离线无真实 LLM 时延迟与成本如实 SKIP |
+| 工程化质量门禁 | `ruff`（E4/E7/E9/F/I/W，**0 error**）+ `mypy`（生产范围 **48 模块 0 error**，eval/selftest 不纳入）+ `pytest`（**67 项**离线单测，覆盖率 **23.38%**，门槛 22%，omit 包内自测脚本）；CI 独立 `quality` job |
 
 ## 可观测（轨迹 + 指标）
 
@@ -281,7 +298,7 @@ docker build -t data-analyst-agent .
 docker compose up            # api 在 :8000，附可选 jaeger
 ```
 
-`Dockerfile` 非 root 用户运行 + `HEALTHCHECK` 探活；`.github/workflows/ci.yml` 跑全部自测 + 评测回归 + 镜像构建。
+`Dockerfile` 非 root 用户运行 + `HEALTHCHECK` 探活；`.github/workflows/ci.yml` 分 job 执行：`quality`（ruff + mypy + pytest --cov，秒级）+ 全部自测 + 评测回归 + 无 Key 回放 + Postgres 适配器 + 镜像构建。
 
 ## 企业模式（身份 / 隔离 / 外部化存储 / 强治理）
 
@@ -383,6 +400,6 @@ python -m eval.run_eval                   # 在线：金标准 36/36，LLM 评�
 
 ## 简历可写（STAR 压缩版）
 
-> 自研企业级**数据分析 Multi-Agent 系统**：基于 harness 工程范式，实现「规划器 + 上下文隔离的探查子 agent + 汇总器」；探查采用 ReAct tool-calling 循环，工具与决策策略解耦（LLM 在线决策 / 离线确定性策略），并支持 **SQL 执行失败→读取错误→改写重试** 的自纠错；工具层以 MCP Server 暴露只读 SQL 与沙箱代码执行（可插拔后端：demo 自动降级，企业模式强制容器/远程、缺则 fail-closed，环境变量白名单 + 超时）；引入 HITL 对外发布确认与 OpenTelemetry 全链路追踪；搭建「金标准回归 + 语义错检出 + 报告质量评审」评测体系：金标准 **36/36（6 类 × 6，含 6 条留出）**，语义错检出 **24/24（Wilson 95% 下界 86.2%；正确查询误报 0/12）**、带偏差定向重写 **19/24**（盲改仅 6/24；首组 8 条 8/8 vs 3/8），36 份报告双口径质量分（离线规则 rubric **5.00/5**、在线 LLM-as-judge **约 4.4/5，≥4 分 35–36/36，3 次**）。自建全链路 span 轨迹（JSONL，可 OTLP→Jaeger）与 token/成本/延迟（p50/p95）/工具成功率指标采集；并实现 LLM 超时重试、失败自动降级模板、单子问题故障隔离的全链路容错；完成**生产化封装**：FastAPI 服务层（`/analyze /health /reports`，Bearer/RBAC 鉴权 + 租户隔离、防路径穿越）、**异步任务系统**（提交即返 job_id → SQLite(WAL) 持久化运行历史 → SSE 流式进度，token/成本按任务作用域计量；`TASK_MODE=queue` 时以 SQLite 为队列、原子领取 + 独立 worker 进程横向扩展 + 心跳超时回收卡死任务，实现崩溃恢复）、Dockerfile 非 root + HEALTHCHECK、docker-compose 一键起、GitHub Actions CI（自测 + 评测 + 镜像构建）；支持**多格式自助数据接入**（CSV/TSV/JSON/Excel，编码与分隔符自适应，类型推断建表 + 标识符转义防注入 + 内置表保护）；并交付**零构建可视化前端**（原生 JS + SSE 实时进度 + 指标卡 + 图表 + 报告渲染，随服务托管于 `/`）；另设 **CI 量化门禁**（工具成功率 / 耗时 p95 / LLM 延迟 / 成本阈值断言，超标非零退出，离线如实 SKIP），防止性能与成本回退。
+> 自研企业级**数据分析 Multi-Agent 系统**：基于 harness 工程范式，实现「规划器 + 上下文隔离的探查子 agent + 汇总器」；探查采用 ReAct tool-calling 循环，工具与决策策略解耦（LLM 在线决策 / 离线确定性策略），并支持 **SQL 执行失败→读取错误→改写重试** 的自纠错；工具层以 MCP Server 暴露只读 SQL 与沙箱代码执行（可插拔后端：demo 自动降级，企业模式强制容器/远程、缺则 fail-closed，环境变量白名单 + 超时）；引入 HITL 对外发布确认与 OpenTelemetry 全链路追踪；搭建「金标准回归 + 语义错检出 + 报告质量评审」评测体系：金标准 **36/36（6 类 × 6，含 6 条留出）**，语义错检出 **24/24（Wilson 95% 下界 86.2%；正确查询误报 0/12）**、带偏差定向重写 **19/24**（盲改仅 6/24；首组 8 条 8/8 vs 3/8），36 份报告双口径质量分（离线规则 rubric **5.00/5**、在线 LLM-as-judge **约 4.4/5，≥4 分 35–36/36，3 次**）。自建全链路 span 轨迹（JSONL，可 OTLP→Jaeger）与 token/成本/延迟（p50/p95）/工具成功率指标采集；并实现 LLM 超时重试、失败自动降级模板、单子问题故障隔离的全链路容错；完成**生产化封装**：FastAPI 服务层（`/analyze /health /reports`，Bearer/RBAC 鉴权 + 租户隔离、防路径穿越）、**异步任务系统**（提交即返 job_id → SQLite(WAL) 持久化运行历史 → SSE 流式进度，token/成本按任务作用域计量；`TASK_MODE=queue` 时以 SQLite 为队列、原子领取 + 独立 worker 进程横向扩展 + 心跳超时回收卡死任务，实现崩溃恢复）、Dockerfile 非 root + HEALTHCHECK、docker-compose 一键起、GitHub Actions CI（独立 quality job：ruff 0 error、mypy 生产 48 模块 0 error、pytest 67 项离线单测与覆盖率门槛；另跑自测 + 评测 + 无 Key 回放 + Postgres + 镜像构建）；支持**多格式自助数据接入**（CSV/TSV/JSON/Excel，编码与分隔符自适应，类型推断建表 + 标识符转义防注入 + 内置表保护）；并交付**零构建可视化前端**（原生 JS + SSE 实时进度 + 指标卡 + 图表 + 报告渲染，随服务托管于 `/`）；另设 **CI 量化门禁**（工具成功率 / 耗时 p95 / LLM 延迟 / 成本阈值断言，超标非零退出，离线如实 SKIP），防止性能与成本回退。
 
 **可量化的点（已在 `python -m eval.run_eval` 实测）：** 金标准 **36/36（6 类各 6/6，含 6 条留出）**；语义错检出 **24/24（Wilson 95% 下界 86.2%）、正确查询误报 0/12（上界 24.3%）**，带偏差定向重写 **19/24**（盲改对照 6/24；首组 8 条 8/8 vs 3/8）；报告质量双口径——**离线规则 rubric 均值 5.00/5（按维度核对真值，非模板凑分）、在线 LLM-as-judge 均值 4.42–4.44/5（≥4 分 35–36/36，3 次，DeepSeek，`LLM_TEMPERATURE=0`）**。

@@ -5,12 +5,15 @@ import getpass
 import os
 import sys
 
-try:
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-except Exception:
-    pass
+_reconfigure = getattr(sys.stdout, "reconfigure", None)
+if _reconfigure is not None:
+    try:
+        _reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
 
-from enterprise import auth, db as idb
+from enterprise import auth
+from enterprise import db as idb
 from enterprise.settings import load_settings
 
 
