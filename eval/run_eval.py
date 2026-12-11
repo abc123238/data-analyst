@@ -18,6 +18,7 @@ import config
 from runtime import loop
 from eval import repair_bench, judge, truths, selfcheck_bench
 from llm.client import LLM
+from telemetry import otel
 
 _GOLDEN = pathlib.Path(__file__).parent / "golden.json"
 _RECORDINGS = pathlib.Path(__file__).parent / "recordings"
@@ -250,6 +251,12 @@ def main(argv: list[str] | None = None) -> int:
           f"金标准 {g['passed']}/{g['total']}（留出 {hold[0]}/{hold[1]}） | "
           f"语义错检出 {det['recall']}/{det['n']}（误报 {det['fp']}/{det['ctrl']}） | "
           f"质量均值 {mean:.2f}/5")
+    u = otel.usage_summary()
+    if u["llm_calls"]:
+        print(f"LLM 用量：{u['llm_calls']} 次调用，token "
+              f"{u['prompt_tokens']}+{u['completion_tokens']}，成本 ${u['cost_usd']:.4f}，"
+              f"延迟 p50 {u['latency_ms'].get('p50', 'n/a')}ms"
+              f" / p95 {u['latency_ms'].get('p95', 'n/a')}ms")
     return 0 if ok_all else 1
 
 

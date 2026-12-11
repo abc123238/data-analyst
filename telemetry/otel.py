@@ -250,6 +250,23 @@ def snapshot() -> dict:
     return out
 
 
+def usage_summary() -> dict:
+    """LLM 用量汇总：调用次数、token、成本与延迟分位；单价未配置时成本如实为 0。"""
+    snap = snapshot()
+    calls = sum(c["value"] for c in snap["counters"] if c["name"] == "llm_calls_total")
+    tokens = {"prompt": 0.0, "completion": 0.0}
+    for c in snap["counters"]:
+        if c["name"] == "llm_tokens_total":
+            tokens[c["labels"].get("kind", "other")] = c["value"]
+    cost = sum(c["value"] for c in snap["counters"] if c["name"] == "llm_cost_usd_total")
+    lat = next((h for h in snap["histograms"] if h["name"] == "llm_latency_ms"), {})
+    return {"llm_calls": int(calls),
+            "prompt_tokens": int(tokens.get("prompt", 0)),
+            "completion_tokens": int(tokens.get("completion", 0)),
+            "cost_usd": round(cost, 6),
+            "latency_ms": {k: lat.get(k) for k in ("p50", "p95") if lat.get(k) is not None}}
+
+
 def current_account() -> dict | None:
     """返回当前任务作用域的计量表（无作用域时返回 None）。"""
     return _account_ctx.get()

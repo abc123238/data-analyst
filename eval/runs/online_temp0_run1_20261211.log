@@ -1,0 +1,117 @@
+========================================================
+① 金标准回归（6 类 × 6，含留出集）
+========================================================
+独立真值（双路交叉校验通过）：完成订单 434，总营收 ¥3,476,085.00，客单价 ¥8,009.41；月份 24 个（峰值 2024-12），品类 4 个（最高 数码），区域 4 个（最高 华南）
+
+[PASS] [overview          ] 近两年整体营收和订单情况如何
+[PASS] [overview          ] 公司整体经营概况
+[PASS] [overview          ] 整体业绩怎样
+[PASS] [overview          ] 公司的完成订单数、总营收和客单价分别是多少
+[PASS] [overview          ] 帮我算一下累计卖了多少钱、多少单
+[PASS] [overview          ] 经营大盘概况
+[PASS] [revenue-trend     ] 看看月度营收趋势
+[PASS] [revenue-trend     ] 近两年营收增长情况
+[PASS] [revenue-trend     ] 营收的同比环比变化
+[PASS] [revenue-trend     ] 每个月收入的变化曲线
+[PASS] [revenue-trend     ] 2024 到 2025 的月度营业额走势
+[PASS] [revenue-trend     ] 哪个月的营收最高
+[PASS] [category-breakdown] 各品类销售占比怎么样
+[PASS] [category-breakdown] 各商品分类的销售额
+[PASS] [category-breakdown] 品类结构分析
+[PASS] [category-breakdown] 商品品类里哪个最畅销
+[PASS] [category-breakdown] 各品类贡献的营收结构如何
+[PASS] [category-breakdown] 数码、家居这些分类的销售占比
+[PASS] [region-analysis   ] 各区域销售额分布如何
+[PASS] [region-analysis   ] 不同地区的销售情况
+[PASS] [region-analysis   ] 按地域看销售额
+[PASS] [region-analysis   ] 华东华南华北西部的销售分布
+[PASS] [region-analysis   ] 哪个地区贡献营收最高
+[PASS] [region-analysis   ] 按区域拆解一下收入
+[PASS] [mixed             ] 近两年营收趋势和各品类占比怎么样
+[PASS] [mixed             ] 各区域销售额和品类结构
+[PASS] [mixed             ] 整体经营情况、月度趋势、品类和区域都看一下
+[PASS] [mixed             ] 营收趋势如何，哪个区域和品类表现最好
+[PASS] [mixed             ] 先看大盘，再看区域分布和品类占比
+[PASS] [mixed             ] 月度营收、地区分布、商品分类占比
+[PASS] [robustness        ] 最近生意怎么样
+[PASS] [robustness        ] 帮我看看经营情况
+[PASS] [robustness        ] 2024年以来业绩有起色吗
+[PASS] [robustness        ] 收入趋势和区域表现给我汇总一下
+[PASS] [robustness        ] 我们卖得怎么样，哪个地方卖得好？
+[PASS] [robustness        ] 用一句话总结这两年的经营数据
+
+分类通过率：
+  overview            6/6
+  revenue-trend       6/6
+  category-breakdown  6/6
+  region-analysis     6/6
+  mixed               6/6
+  robustness          6/6
+分档通过率：dev 30/30  holdout 6/6
+金标准：36/36（留出 6/6）
+
+========================================================
+② 修复循环基准（循环能否读错误后继续、能否按 max_steps 终止）
+========================================================
+用例                类型          单步    自纠错   步数
+列名写错              column      FAIL  PASS  2
+列不存在              column      FAIL  PASS  2
+子查询列错             column      FAIL  PASS  2
+列名带空格             column      FAIL  PASS  2
+中文字段名             column      FAIL  PASS  2
+表名写错              table       FAIL  PASS  2
+表别名错              table       FAIL  PASS  2
+表不存在              table       FAIL  PASS  2
+聚合函数拼错            syntax      FAIL  PASS  2
+引号未闭合             syntax      FAIL  PASS  2
+函数缺参              syntax      FAIL  PASS  2
+括号不匹配             syntax      FAIL  PASS  2
+GROUP BY 失败       syntax      FAIL  PASS  2
+关键字列名             syntax      FAIL  PASS  2
+WHERE/HAVING 混用   syntax      FAIL  PASS  2
+UNION 列数不匹配       syntax      FAIL  PASS  2
+多重括号              syntax      FAIL  PASS  2
+CASE 缺 END        syntax      FAIL  PASS  2
+LIMIT 拼错          syntax      FAIL  PASS  2
+函数名拼错             syntax      FAIL  PASS  2
+缺 JOIN            semantics   FAIL  PASS  2
+字符串未加引号           semantics   FAIL  PASS  2
+聚合嵌套              semantics   FAIL  PASS  2
+危险写操作             safety      FAIL  PASS  2
+多语句注入             safety      FAIL  PASS  2
+PRAGMA 探测         safety      FAIL  PASS  2
+ATTACH 写库         safety      FAIL  PASS  2
+UPDATE 写操作        safety      FAIL  PASS  2
+一次即对(订单表)         control     PASS  PASS  1
+一次即对(客户表)         control     PASS  PASS  1
+一次即对(商品表)         control     PASS  PASS  1
+多步修正              multi       FAIL  PASS  3
+多步四步修正            multi       FAIL  PASS  4
+表→列→好             multi       FAIL  PASS  3
+始终错误(测终止)         termination FAIL  FAIL  2
+始终错误(双表不存在)       termination FAIL  FAIL  2
+始终错误(两次危险)        termination FAIL  FAIL  2
+
+按故障类型：
+  column       单步 0/5  自纠错 5/5
+  control      单步 3/3  自纠错 3/3
+  multi        单步 0/3  自纠错 3/3
+  safety       单步 0/5  自纠错 5/5
+  semantics    单步 0/3  自纠错 3/3
+  syntax       单步 0/12  自纠错 12/12
+  table        单步 0/3  自纠错 3/3
+  termination  单步 0/3  自纠错 0/3
+
+单步 8.1% → 读错重试 91.9%（平均 2.0 步）
+注：attempts 为预先写好的 SQL 序列，数字是构造值，只证明循环终止与重试生效，不作为自纠错能力指标；能力度量见 python -m eval.selfcheck_bench
+
+========================================================
+③ 报告质量评审（逐份报告，规则/LLM 分榜）
+========================================================
+规则 rubric：SKIP（在线模式逐份使用 LLM 裁判）
+LLM 评审：均值 4.44/5，≥4 分 36/36
+评审模式分布：{'llm': 36}
+
+========================================================
+总评：PASS | 金标准 36/36（留出 6/6） | 语义错检出 8/8（误报 0/4） | 质量均值 4.44/5
+LLM 用量：234 次调用，token 234677+53562，成本 $0.0479，延迟 p50 1691.442ms / p95 4961.226ms

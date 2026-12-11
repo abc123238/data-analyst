@@ -9,6 +9,8 @@ node_modules/
 dist/
 build/
 *.log
+# 例外：评测复跑日志是 RESULTS.md 引用的证据，入库
+!eval/runs/*.log
 
 # 运行时生成的报告、数据库、轨迹、指标
 /reports/

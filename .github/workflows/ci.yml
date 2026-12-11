@@ -45,6 +45,19 @@ jobs:
           python -m eval.run_eval
           python -m eval.gate
 
+  # 真实模型录制的离线回放：零依赖、不需要 API Key，验证录制产出仍能通过断言
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 回放 llm.json（无 Key）
+        run: python -m eval.run_eval --replay --recordings=eval/recordings/llm.json
+
   # Postgres 适配器：同一套契约测试跑在真实 PG 上（S3 仍需真实桶，SKIP）
   storage-pg:
     runs-on: ubuntu-latest
