@@ -1,0 +1,90 @@
+① 检出层：召回 24/24，Wilson 95% CI [86.2%, 100.0%]
+   误报 0/12，Wilson 95% CI [0.0%, 24.3%]
+   错误族混淆矩阵：
+     截断  7/7   coverage_short×7，sum_short×6
+     口径  6/6   count_mismatch×1，sum_exceeds×4，sum_short×2
+     量纲  4/4   scale_error×4
+     重复  2/2   sum_exceeds×2
+     契约  2/2   no_revenue_col×2
+     计数  2/2   count_mismatch×2
+     空结果 1/1   empty×1
+    HIT  截断:日期下界              sum_short,coverage_short
+    HIT  截断:LIMIT             sum_short,coverage_short
+    HIT  口径:漏completed(区域)    sum_exceeds
+    HIT  口径:漏completed(品类)    sum_exceeds
+    HIT  量纲:件数当金额             scale_error
+    HIT  量纲:COUNT当营收          scale_error
+    HIT  重复:JOIN明细            sum_exceeds
+    HIT  口径:概览含退款             sum_exceeds,count_mismatch
+    HIT  截断:日期上界              sum_short,coverage_short
+    HIT  截断:仅2025             sum_short,coverage_short
+    HIT  截断:LIMIT12倒序         sum_short,coverage_short
+    HIT  截断:季度聚合              coverage_short
+    HIT  口径:趋势漏completed      sum_exceeds
+    HIT  重复:品类SUM订单额          sum_exceeds
+    HIT  口径:区域仅两区             sum_short
+    HIT  口径:品类单类              sum_short
+    HIT  量纲:区域AVG             scale_error
+    HIT  量纲:订单数当营收            scale_error
+    HIT  契约:金额列别名amt          no_revenue_col
+    HIT  契约:金额列别名rev          no_revenue_col
+    HIT  计数:去重客户数             count_mismatch
+    HIT  空结果:状态paid           empty
+    HIT  截断:HAVING砍月份         sum_short,coverage_short
+    HIT  计数:明细行数当订单数          count_mismatch
+
+② 定向重写（检出器给偏差方向）
+    改对 截断:日期下界
+    改对 截断:LIMIT
+    改对 口径:漏completed(区域)
+    改对 口径:漏completed(品类)
+    改对 量纲:件数当金额
+    改对 量纲:COUNT当营收
+    改对 重复:JOIN明细
+    改对 口径:概览含退款
+    改对 截断:日期上界
+    改对 截断:仅2025
+    改对 截断:LIMIT12倒序
+    未过 截断:季度聚合
+    改对 口径:趋势漏completed
+    改对 重复:品类SUM订单额
+    未过 口径:区域仅两区
+    改对 口径:品类单类
+    改对 量纲:区域AVG
+    改对 量纲:订单数当营收
+    改对 契约:金额列别名amt
+    改对 契约:金额列别名rev
+    未过 计数:去重客户数
+    未过 空结果:状态paid
+    未过 截断:HAVING砍月份
+    改对 计数:明细行数当订单数
+
+③ 盲改对照（不给偏差）
+    未过 截断:日期下界
+    未过 截断:LIMIT
+    未过 口径:漏completed(区域)
+    未过 口径:漏completed(品类)
+    改对 量纲:件数当金额
+    改对 量纲:COUNT当营收
+    改对 重复:JOIN明细
+    未过 口径:概览含退款
+    未过 截断:日期上界
+    未过 截断:仅2025
+    未过 截断:LIMIT12倒序
+    未过 截断:季度聚合
+    未过 口径:趋势漏completed
+    改对 重复:品类SUM订单额
+    未过 口径:区域仅两区
+    未过 口径:品类单类
+    未过 量纲:区域AVG
+    改对 量纲:订单数当营收
+    未过 契约:金额列别名amt
+    未过 契约:金额列别名rev
+    未过 计数:去重客户数
+    未过 空结果:状态paid
+    未过 截断:HAVING砍月份
+    改对 计数:明细行数当订单数
+
+检出→重写改对：19/24 = 79%
+盲改对照：      6/24 = 25%
+自检信号增益：  +54pt

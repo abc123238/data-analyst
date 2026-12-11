@@ -1,0 +1,18 @@
+{
+  "description": "McNemar 离线夹具（treat）：10 题全对（q0-q9），q10 缺失用于测试配对丢弃。期望精确双侧 p=0.03125，ΔEX=+60pt。",
+  "mode": "treat",
+  "ex": 1.0,
+  "n": 10,
+  "results": [
+    {"question_id": 0, "db_id": "fixture_a", "difficulty": "simple", "ok": true, "why": "ok", "pred": "SELECT 1"},
+    {"question_id": 1, "db_id": "fixture_a", "difficulty": "simple", "ok": true, "why": "ok", "pred": "SELECT 2"},
+    {"question_id": 2, "db_id": "fixture_b", "difficulty": "moderate", "ok": true, "why": "ok", "pred": "SELECT 3"},
+    {"question_id": 3, "db_id": "fixture_b", "difficulty": "moderate", "ok": true, "why": "ok", "pred": "SELECT 4"},
+    {"question_id": 4, "db_id": "fixture_b", "difficulty": "challenging", "ok": true, "why": "ok", "pred": "SELECT 5"},
+    {"question_id": 5, "db_id": "fixture_c", "difficulty": "simple", "ok": true, "why": "ok", "pred": "SELECT 6"},
+    {"question_id": 6, "db_id": "fixture_c", "difficulty": "moderate", "ok": true, "why": "ok", "pred": "SELECT 7"},
+    {"question_id": 7, "db_id": "fixture_c", "difficulty": "challenging", "ok": true, "why": "ok", "pred": "SELECT 8"},
+    {"question_id": 8, "db_id": "fixture_a", "difficulty": "simple", "ok": true, "why": "ok", "pred": "SELECT 9"},
+    {"question_id": 9, "db_id": "fixture_b", "difficulty": "moderate", "ok": true, "why": "ok", "pred": "SELECT 10"}
+  ]
+}

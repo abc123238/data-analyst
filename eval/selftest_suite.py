@@ -7,7 +7,9 @@ try:
 except Exception:
     pass
 
-from eval import run_eval, repair_bench
+import pathlib
+
+from eval import bird_mcnemar, run_eval, repair_bench, selfcheck_bench
 
 _REQUIRED_CATS = {"overview", "revenue-trend", "category-breakdown",
                   "region-analysis", "mixed", "robustness"}
@@ -36,6 +38,34 @@ def main() -> int:
     check("留出集占比 10%~30%", 0.10 <= ratio <= 0.30, f"{len(hold)}/{len(gold)}={ratio:.0%}")
     check("每条都有期望关键词", all(g.get("expect_keywords") for g in gold))
     check("每条都声明了评测维度 dims", all(g.get("dims") for g in gold))
+
+    muts = selfcheck_bench._MUTATIONS
+    check("语义变异 ≥24 条", len(muts) >= 24, f"{len(muts)} 条")
+    check("变异名称不重复", len({m[1] for m in muts}) == len(muts))
+    check("错误族覆盖 7 类", {"trunc", "scope", "scale", "dup", "contract", "count", "empty"}
+          <= {m[0] for m in muts}, ",".join(sorted({m[0] for m in muts})))
+    check("正确对照 ≥12 条", len(selfcheck_bench._CONTROLS) >= 12,
+          f"{len(selfcheck_bench._CONTROLS)} 条")
+    lo, hi = selfcheck_bench.wilson_ci(24, 24)
+    check("Wilson：24/24 下界≈86%", 0.85 <= lo <= 0.87 and hi == 1.0, f"[{lo:.3f},{hi:.3f}]")
+    flo, fhi = selfcheck_bench.wilson_ci(0, 12)
+    check("Wilson：0/12 上界≈24%", flo == 0.0 and 0.23 <= fhi <= 0.26, f"[{flo:.3f},{fhi:.3f}]")
+
+    fx = pathlib.Path(__file__).resolve().parent.parent / "eval" / "fixtures"
+    base = bird_mcnemar.load_run(fx / "bird_mini_base.json")
+    treat = bird_mcnemar.load_run(fx / "bird_mini_treat.json")
+    pr = bird_mcnemar.pair(base["items"], treat["items"])
+    check("McNemar：配对丢弃", pr["n"] == 10 and pr["dropped_base"] == 1
+          and pr["dropped_treat"] == 0,
+          f"n={pr['n']} drop={pr['dropped_base']}/{pr['dropped_treat']}")
+    check("McNemar：2x2 计数", (pr["a"], pr["b"], pr["c"], pr["d"]) == (4, 0, 6, 0))
+    check("McNemar：精确 p=0.03125",
+          abs(bird_mcnemar.mcnemar_exact(0, 6) - 0.03125) < 1e-9)
+    check("McNemar：对称时 p=1", bird_mcnemar.mcnemar_exact(5, 5) == 1.0)
+    check("McNemar：无分歧 p=1", bird_mcnemar.mcnemar_exact(0, 0) == 1.0)
+    x2, pchi = bird_mcnemar.mcnemar_chi2(0, 6)
+    check("McNemar：χ²(cc) 对照", abs(x2 - 25 / 6) < 1e-9 and 0.03 <= pchi <= 0.05,
+          f"χ²={x2:.2f} p={pchi:.4f}")
 
     cases = repair_bench._CASES
     check("故障注入数量 ≥30", len(cases) >= 30, f"{len(cases)} 例")

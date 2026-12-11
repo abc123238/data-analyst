@@ -1,0 +1,19 @@
+{
+  "description": "McNemar 离线夹具（base）：11 题，前 4 题对。与 bird_mini_treat.json 配对后应得 a=4,b=0,c=6,d=0，n=10，丢弃 1 题（q10 只在 base 中）。",
+  "mode": "base",
+  "ex": 0.3636,
+  "n": 11,
+  "results": [
+    {"question_id": 0, "db_id": "fixture_a", "difficulty": "simple", "ok": true, "why": "ok", "pred": "SELECT 1"},
+    {"question_id": 1, "db_id": "fixture_a", "difficulty": "simple", "ok": true, "why": "ok", "pred": "SELECT 2"},
+    {"question_id": 2, "db_id": "fixture_b", "difficulty": "moderate", "ok": true, "why": "ok", "pred": "SELECT 3"},
+    {"question_id": 3, "db_id": "fixture_b", "difficulty": "moderate", "ok": true, "why": "ok", "pred": "SELECT 4"},
+    {"question_id": 4, "db_id": "fixture_b", "difficulty": "challenging", "ok": false, "why": "mismatch", "pred": "SELECT 5"},
+    {"question_id": 5, "db_id": "fixture_c", "difficulty": "simple", "ok": false, "why": "mismatch", "pred": "SELECT 6"},
+    {"question_id": 6, "db_id": "fixture_c", "difficulty": "moderate", "ok": false, "why": "exec_error", "pred": "SELECT 7"},
+    {"question_id": 7, "db_id": "fixture_c", "difficulty": "challenging", "ok": false, "why": "mismatch", "pred": "SELECT 8"},
+    {"question_id": 8, "db_id": "fixture_a", "difficulty": "simple", "ok": false, "why": "compile_error", "pred": "SELECT 9"},
+    {"question_id": 9, "db_id": "fixture_b", "difficulty": "moderate", "ok": false, "why": "mismatch", "pred": "SELECT 10"},
+    {"question_id": 10, "db_id": "fixture_c", "difficulty": "challenging", "ok": true, "why": "ok", "pred": "SELECT 11"}
+  ]
+}

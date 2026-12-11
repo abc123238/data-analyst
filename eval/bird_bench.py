@@ -9,7 +9,8 @@
 # 是否等价。不做字符串比对：同一语义有无数种写法，只有结果能判定。
 #
 # 运行：
-#   python -m eval.bird_bench --limit 20                  # 冒烟
+#   python -m eval.bird_bench --gold --mini               # 10 题冒烟，自检管道（无需 API）
+#   python -m eval.bird_bench --mini                      # 10 题快速试跑
 #   python -m eval.bird_bench --all --workers 8           # 全量（单次生成基线）
 #   python -m eval.bird_bench --all --repair              # 编译失败时定向重试
 #   python -m eval.bird_bench --all --probe               # 按题检索库内真实值后再生成
@@ -46,6 +47,10 @@ _QUESTIONS = _DATA / "mini_dev_sqlite.jsonl"
 _ARCHIVE = _DATA / "minidev.zip"
 _DB_DIR = _DATA / "minidev"
 _SCHEMA_CACHE = _DATA / "_schema"
+
+# 10 题冒烟子集：11 个库各取首题，去掉题量最小的 debit_card_specializing（14 题）。
+# 固定 question_id，保证任何人任何次跑的都是同一组题，便于低成本对比改动。
+_MINI_IDS = (0, 49, 118, 163, 194, 240, 295, 332, 382, 468)
 
 _SYS = ("你是 SQLite 专家。根据给定的表结构和问题，写一条只读查询。"
         '只输出 JSON：{"sql":"..."}，不要任何解释。')
@@ -473,12 +478,15 @@ def _extract_sql(text: str | None) -> str:
 
 
 def solve(item: dict, llm: LLM, schema: str, path: pathlib.Path,
-          mode: str, use_gold: bool = False) -> tuple[bool, str, str]:
+          mode: str, use_gold: bool = False,
+          timeout: float = 20.0) -> tuple[bool, str, str]:
     """返回 (是否与 gold 等价, 失败归因, 实际使用的 SQL)。
 
     use_gold=True 时不调模型，直接把标注 SQL 当预测跑一遍：
     用来验证评测管道本身（提取/校验/执行/比对）没有 bug——
     如果 gold 自己都过不了，说明问题在管道而不在模型。
+    gold 自检用更宽的超时：管道自检不该被并发争抢误伤（实测 8 并发下
+    3 条重查询会撞 20s 墙，单独跑只需 6~15s）。
     """
     sql = item["SQL"] if use_gold else ""
     user = ""
@@ -518,7 +526,7 @@ def solve(item: dict, llm: LLM, schema: str, path: pathlib.Path,
     if issues:
         return False, "compile_error", sql
 
-    ok, rows, err = run_sql(path, sql)
+    ok, rows, err = run_sql(path, sql, timeout=timeout)
     if not ok and mode == "repair":
         fix = (f"{user}\n\n刚才写的 SQL：\n{sql}\n\n执行时报错：{err}\n"
                "按报错修正后重新给出完整 SQL。")
@@ -527,7 +535,7 @@ def solve(item: dict, llm: LLM, schema: str, path: pathlib.Path,
     if not ok:
         return False, "exec_error", sql
 
-    gok, gold_rows, _ = run_sql(path, item["SQL"])
+    gok, gold_rows, _ = run_sql(path, item["SQL"], timeout=timeout)
     if not gok:
         return False, "gold_error", sql
     return ((True, "ok", sql) if same_result(gold_rows, rows)
@@ -695,6 +703,9 @@ def main(argv=None) -> int:
     items = load_questions()
     if only_db:
         items = [i for i in items if i["db_id"] == only_db]
+    if "--mini" in argv:
+        mini = set(_MINI_IDS)
+        items = [i for i in items if i["question_id"] in mini]
     if limit:
         items = items[:limit]
 
@@ -706,7 +717,8 @@ def main(argv=None) -> int:
 
     schemas = {db: schema_of(db) for db in {i["db_id"] for i in items}}
     paths = {db: db_path(db) for db in schemas}
-    print(f"BIRD Mini-Dev  {len(items)} 题 / {len(schemas)} 个库 / 模式 {mode} / 并发 {workers}",
+    tag = "mini-" if "--mini" in argv else ""
+    print(f"BIRD Mini-Dev  {len(items)} 题 / {len(schemas)} 个库 / 模式 {tag}{mode} / 并发 {workers}",
           flush=True)
 
     lock = threading.Lock()
@@ -726,7 +738,8 @@ def main(argv=None) -> int:
                     it, llm, schemas[it["db_id"]], paths[it["db_id"]])
             else:
                 ok, why, sql = solve(it, llm, schemas[it["db_id"]],
-                                     paths[it["db_id"]], mode, use_gold=use_gold)
+                                     paths[it["db_id"]], mode, use_gold=use_gold,
+                                     timeout=90.0 if use_gold else 20.0)
         except Exception as e:
             ok, why, sql = False, f"crash:{type(e).__name__}", ""
         with lock:
@@ -777,7 +790,10 @@ def main(argv=None) -> int:
     for d, (p, n) in by_diff.items():
         print(f"  {d:12s} {p:3d}/{n:3d}  {p / n * 100:5.1f}%")
 
-    out = _ROOT / "reports" / f"bird_{'gold' if use_gold else mode}.json"
+    stem = f"bird_{'gold' if use_gold else mode}"
+    if "--mini" in argv:
+        stem += "_mini"                     # 冒烟产物不覆盖全量工件
+    out = _ROOT / "reports" / f"{stem}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"mode": mode, "ex": passed / total,
                                "n": total, "results": results},

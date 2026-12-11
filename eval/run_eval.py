@@ -247,9 +247,12 @@ def main(argv: list[str] | None = None) -> int:
     ok_all = (g["passed"] == g["total"] and min(scores, default=0) >= 4
               and det["recall"] == det["n"] and det["fp"] == 0)
     hold = g["by_split"].get("holdout", [0, 0])
+    rlo, _ = det["recall_ci"]
+    _, fhi = det["fp_ci"]
     print(f"总评：{'PASS' if ok_all else 'FAIL'} | "
           f"金标准 {g['passed']}/{g['total']}（留出 {hold[0]}/{hold[1]}） | "
-          f"语义错检出 {det['recall']}/{det['n']}（误报 {det['fp']}/{det['ctrl']}） | "
+          f"语义错检出 {det['recall']}/{det['n']}（Wilson 95% 下界 {rlo*100:.1f}%；"
+          f"误报 {det['fp']}/{det['ctrl']}，上界 {fhi*100:.1f}%） | "
           f"质量均值 {mean:.2f}/5")
     u = otel.usage_summary()
     if u["llm_calls"]:

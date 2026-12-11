@@ -39,7 +39,7 @@ python -m eval.run_eval --replay --recordings=eval/recordings/llm.json
 | 指标 | 第 1 次 | 第 2 次 | 第 3 次 |
 | --- | --- | --- | --- |
 | 金标准 | 36/36（留出 6/6） | 36/36（留出 6/6） | 36/36（留出 6/6） |
-| 语义错检出 | 8/8（误报 0/4） | 8/8（误报 0/4） | 8/8（误报 0/4） |
+| 语义错检出 | 8/8（旧 8 条集；误报 0/4） | 8/8（旧 8 条集；误报 0/4） | 8/8（旧 8 条集；误报 0/4） |
 | LLM 裁判均值 | **4.44/5** | **4.44/5** | **4.42/5** |
 | ≥4 分 | **36/36** | **35/36** | **35/36** |
 | 总评 | PASS | FAIL（1 份 3/5） | FAIL（1 份 3/5） |
@@ -48,7 +48,7 @@ python -m eval.run_eval --replay --recordings=eval/recordings/llm.json
 | 成本 | $0.0479 | $0.0479 | $0.0482 |
 | 延迟 p50 / p95 | 1.69s / 4.96s | 0.98s / 3.10s | 1.11s / 3.48s |
 
-三次合计约 **$0.144**；完整日志在 `eval/runs/online_temp0_run{1,2,3}_20261211.log`。
+三次合计约 **$0.144**；完整日志在 `eval/runs/online_temp0_run{1,2,3}_20261211.log`。当时变异集为 8 条；Day 3-4 扩到 24 条后检出 24/24，见第 4 节。
 
 结论：金标准与语义错检出三次全稳；**裁判均值 4.42–4.44/5，≥4 分 35–36/36**。两次 FAIL 均来自单份报告的软质量问题——一次是「2024 年以来业绩有起色吗」未给出明确判断、只罗列趋势；一次是「分类占比」只点了首位品类、未覆盖全部品类。金标准与数据断言不受影响；门禁要求 36 份全部 ≥4 分，是刻意从严。
 
@@ -57,13 +57,44 @@ python -m eval.run_eval --replay --recordings=eval/recordings/llm.json
 | 项 | 结果 |
 | --- | --- |
 | 金标准 | 36/36（留出 6/6） |
-| 语义错检出 | 8/8（正确查询误报 0/4） |
+| 语义错检出 | 8/8（旧 8 条集；正确查询误报 0/4） |
 | LLM 裁判 | **4.42/5**，≥4 分 **35/36** |
 | 总评 | FAIL（1 份 3/5） |
 
 对外口径：**「约 4.4/5，≥4 分 35–36/36（3 次，DeepSeek deepseek-chat，温度 0）」**。不要写死「4.44/5、36/36」，也不要隐瞒「1/3 PASS」——这正是固定温度与多次复跑要暴露的波动。
 
-## 4. 外部基准（BIRD Mini-Dev）
+## 4. 语义错检出（24 变异 + 12 对照）
+
+离线确定性判定（结果不变量，不看 SQL 文本），2026-12-11：
+
+| 指标 | 结果 | Wilson 95% CI |
+| --- | --- | --- |
+| 变异检出 | **24/24** | [86.2%, 100%] |
+| 正确查询误报 | **0/12** | [0%, 24.3%] |
+
+错误族混淆矩阵：截断 7/7、口径 6/6、量纲 4/4、重复 2/2、契约 2/2、计数 2/2、空结果 1/1。
+
+在线修复层（deepseek-chat，温度 0，单次运行，日志 `eval/runs/selfcheck24_20261211.log`）：
+
+| 层 | 结果 |
+| --- | --- |
+| 带偏差定向重写 | **19/24 = 79%**（Wilson 95% CI [60%, 91%]） |
+| 盲改对照 | **6/24 = 25%**（Wilson 95% CI [12%, 45%]） |
+| 自检信号增益 | **+54pt** |
+| 首组 8 条（与历史口径可比） | 重写 **8/8**，盲改 **3/8** |
+
+5 条未改对的用例都是诊断提示覆盖不足的类型：按季度聚合、`HAVING` 砍月份、区域过滤、按客户去重计数、不存在的枚举值（`status='paid'`）。结论：**检出 24/24 不等于修复 24/24**——修复上限由提示的方向性决定。
+
+复现：
+
+```bash
+python -m eval.selfcheck_bench --offline   # 只跑检出层，无需 API Key
+python -m eval.selfcheck_bench             # 加在线重写/盲改，需 LLM_API_KEY
+```
+
+注意：Wilson 区间把 24 条变异视为错误总体的样本，用于量化小样本的不确定性，不是对线上准确率的保证。
+
+## 5. 外部基准（BIRD Mini-Dev）
 
 见 [docs/07-evaluation.md](docs/07-evaluation.md) 第六节（2026-12-10，deepseek-chat，temperature=0）：
 
@@ -71,20 +102,46 @@ python -m eval.run_eval --replay --recordings=eval/recordings/llm.json
 - 官方列描述语义块 **45.0%**（同模板对照 42.0%，净 +3.0pt）
 - 语义块 + 4 候选 + 验证器 **51.8%**（同批多数投票 48.0%，净 +3.8pt）
 
+### 5.1 配对 McNemar 检验（Day 5）
+
+同一批 500 题、按 `question_id` 逐题配对（`eval/bird_mcnemar.py`，exact 双侧检验）：
+
+| 对比 | ΔEX | 改对 / 改错 | 精确 p |
+| --- | --- | --- | --- |
+| once → semantic-empty（仅换模板） | +0.6pt | 29 / 26 | 0.788 |
+| once → semantic（模板 + 语义块） | +3.6pt | 58 / 40 | 0.085 |
+| semantic-empty → semantic（**净语义块**） | +3.0pt | 54 / 39 | **0.146** |
+| once → vote（3 候选投票） | +2.0pt | 27 / 17 | 0.174 |
+| once → verify（组合） | +10.4pt | 84 / 32 | **<0.0001** |
+| majority → verify（**净验证器**，同候选集） | +3.8pt | 31 / 12 | **0.0054** |
+
+结论：**验证器增益统计显著，语义块方向为正但未达 0.05**。措辞波动带内的小改动（+2.0pt 投票）也确认不显著——这正是「+1pt 必须配对照 + 配对检验」的实证依据。
+
+逐题工件（入库）：`eval/runs/bird_per_question_20261211.csv`（500 行 × 20 列，含各模式 ok/why/oracle 与相对基线状态）；完整输出：`eval/runs/bird_mcnemar_20261211.log`。
+
+评测器自检：`--gold` 在 90s 查询超时下 **500/500**（日志 `eval/runs/bird_gold_500_20261211.log`）。8 并发、20s 超时下曾出现 497/500——3 条重查询被并发争抢误伤，单独跑仅需 6–15s；预测侧仍保持 20s 超时，超时计入失败，属于评测口径。
+
 数据集 800MB 不入库，按 docs/07 下载后运行：
 
 ```bash
+python -m eval.bird_bench --gold --mini       # 10 题冒烟（固定子集，无 API 成本）
 python -m eval.bird_bench --gold              # 评测器自检，应 500/500
 python -m eval.bird_bench --all --workers 8   # 单轮基线
+python -m eval.bird_mcnemar reports/bird_once.json reports/bird_semantic.json \
+    reports/bird_vote.json reports/bird_verify.json \
+    --intra-verify reports/bird_verify.json --csv eval/runs/bird_per_question.csv
 ```
 
-## 5. 已知边界
+## 6. 已知边界
 
 - 回放只验证「录制时的真实产出」能通过逐维度断言；规则 rubric 是机制性满分，不等于在线裁判分。
 - 在线数字依赖模型与温度：未固定温度时同一份代码跑出过 34/36 与 36/36。
+- 24 条变异覆盖 7 类错误族，全部检出，但 Wilson 95% 下界只有 86.2%；它证明机制覆盖，不是「准确率 100%」。修复层 19/24，说明检出与修复是两种能力。
 - BIRD 需要自行下载数据集并消耗 API 预算；仓库不包含数据集。
 
-## 6. 变更记录
+## 7. 变更记录
 
 - 2026-12-11：新增 `eval/recordings/llm.json` 录制；`record_golden` 的 meta 记录温度/耗时/token/延迟/成本；`.env.example` 固定温度 0。
 - 2026-12-11（Day 2）：温度 0 连跑 3 次在线评测并归档日志（`eval/runs/`）；CI 增加无 Key 的 llm.json 回放 job；`telemetry.usage_summary()` 统一输出 LLM 用量。
+- 2026-12-11（Day 3-4）：语义变异集 8 → 24 条（7 类错误族），正确对照 4 → 12 条；检出与误报附 Wilson 95% 区间；在线修复层重测 19/24 vs 盲改 6/24。
+- 2026-12-11（Day 5）：BIRD 逐题工件 CSV + 配对 McNemar 检验（`eval/bird_mcnemar.py`、`eval/fixtures/bird_mini_*.json`）；验证器 vs 同批投票 p=0.0054（显著），语义块净 +3.0pt p=0.146（未达显著）；`bird_bench --mini` 固定 10 题冒烟子集。
