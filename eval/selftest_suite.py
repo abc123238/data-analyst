@@ -67,6 +67,26 @@ def main() -> int:
     check("McNemar：χ²(cc) 对照", abs(x2 - 25 / 6) < 1e-9 and 0.03 <= pchi <= 0.05,
           f"χ²={x2:.2f} p={pchi:.4f}")
 
+    from agents import planner
+    from eval import planner_bench
+    s1 = planner_bench.score_plan([{"skill": "overview"}], ["overview"])
+    s2 = planner_bench.score_plan(
+        [{"skill": "overview"}, {"skill": "revenue-trend"}], ["overview"])
+    s3 = planner_bench.score_plan([{"skill": "overview"}], ["region-analysis"])
+    check("规划打分：exact/多规划/漏规划",
+          s1["exact"] and not s2["exact"] and s2["extra"] == ["revenue-trend"]
+          and not s3["exact"] and s3["missing"] == ["region-analysis"])
+    pcases = planner_bench.load_cases()
+    check("规划评测集 ≥40 且问题不重复",
+          len(pcases) >= 40 and len({c["q"] for c in pcases}) == len(pcases),
+          f"{len(pcases)} 题")
+    check("规划期望集必含 overview（契约维度）",
+          all("overview" in c["expect"] for c in pcases))
+    ext = planner.plan_external("按国家看营收", "schema", None, context="口径")
+    check("外部库规划：单 free-query + 口径提示",
+          len(ext) == 1 and ext[0]["skill"] == "free-query" and ext[0]["id"] == 1
+          and "采信" in ext[0]["sub_question"])
+
     cases = repair_bench._CASES
     check("故障注入数量 ≥30", len(cases) >= 30, f"{len(cases)} 例")
     check("故障类型覆盖", _REQUIRED_KINDS <= {c["kind"] for c in cases},

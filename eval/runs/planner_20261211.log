@@ -1,0 +1,40 @@
+规划层评测：44 题（金标准 36 + 压力 8）
+耗时 70.5s
+
+== 关键词规则（离线兜底） ==
+exact 33/44 = 75.0%（Wilson 95% CI [60.6%, 85.4%]）
+micro P/R/F1 = 0.895 / 1.000 / 0.945
+多规划 11 题 / 漏规划 0 题
+
+== LLM 规划器（在线） ==
+exact 36/44 = 81.8%（Wilson 95% CI [68.0%, 90.5%]）
+micro P/R/F1 = 0.839 / 1.000 / 0.913
+多规划 8 题 / 漏规划 0 题
+
+配对（exact，keyword vs llm）：keyword 对 & llm 错 = 4，llm 对 & keyword 错 = 7（McNemar 精确 p = 0.5488）
+
+== LLM 规划器（最小化提示） ==
+exact 40/44 = 90.9%（Wilson 95% CI [78.8%, 96.4%]）
+micro P/R/F1 = 0.989 / 0.968 / 0.978
+多规划 1 题 / 漏规划 3 题
+
+配对（exact，keyword vs llm_fix）：keyword 对 & fix 错 = 3，fix 对 & keyword 错 = 10（McNemar 精确 p = 0.0923）
+配对（exact，llm vs llm_fix）：llm 对 & fix 错 = 0，fix 对 & llm 错 = 4（McNemar 精确 p = 0.1250）
+llm 契约合法 44/44；关键词兜底 0/44
+llm_fix 契约合法 44/44；关键词兜底 0/44
+LLM 用量（全部）：88 次；token 44098+4176；成本 $0.0073；延迟 p50 804.499ms / p95 1223.233ms
+其中提示变体一次：44 次调用，$0.0036
+
+按类别（exact：kw / llm / llm_fix）：
+  overview             0/6  /  2/6  /  5/6
+  revenue-trend        6/6  /  6/6  /  6/6
+  category-breakdown   5/6  /  6/6  /  6/6
+  region-analysis      4/6  /  6/6  /  6/6
+  mixed                6/6  /  6/6  /  6/6
+  robustness           6/6  /  2/6  /  3/6
+  stress               6/8  /  8/8  /  8/8
+  split=dev            29/38  /  32/38  /  35/38
+  split=holdout        4/6  /  4/6  /  5/6
+
+逐题工件：D:\data-analyst-agent\eval\runs\planner_per_case_20261211.csv
+明细 JSON：D:\data-analyst-agent\reports\planner_bench.json

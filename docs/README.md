@@ -94,7 +94,7 @@ sandbox/executor.py  可插拔沙箱 process/docker/e2b；demo 自动降级，�
 telemetry/otel.py    轨迹(JSONL)+指标(counters/histograms)，可选 OTLP→Jaeger
 hitl/gate.py         人在回路闸门
 llm/client.py        标准库 urllib，兼容 OpenAI 协议网关
-eval/                金标准回归 + 语义错检出与定向重写 + 报告质量评审 + BIRD 外部基准/配对 McNemar + CI 门禁
+eval/                金标准回归 + 语义错检出与定向重写 + 报告质量评审 + BIRD 外部基准/配对 McNemar + 规划层评测 + CI 门禁
 semantics/           指标口径唯一真值源：metrics.json + loader（生成与校验共用）
 api/                 FastAPI：同步/异步/SSE/任务/数据接入/前端托管
   deps.py            鉴权依赖：Bearer/API_KEY → Principal，RBAC + SSE ticket + 限流
@@ -115,6 +115,7 @@ web/index.html       零构建前端：SSE 进度 + 指标卡 + 图表 + 报告
 | BIRD 外部基准 | 单轮 / 组合 EX | **41.4% → 51.8%** | 500 题 × 11 真实库；组合 vs 单轮 McNemar p<0.0001，验证器 vs 同批投票 p=0.0054 |
 | 语义块显著性 | 配对 McNemar | **p=0.146（未达显著）** | 同模板对照 42.0% → 45.0%，500 题逐题配对 |
 | 真实数据案例 | Chinook 端到端复核 | **3/3** | 11 表 / 412 发票；独立参考 SQL + `same_result`；free-query 路径 |
+| 规划层评测 | 技能集合 exact（关键词 / LLM / 最小化提示） | **33 / 36 / 40（共 44）** | 金标准 dims + 8 压力题；配对 McNemar 均未达显著（p=0.09–0.55） |
 | CI 门禁 | 工具成功率 | ≥ 0.99 | 固定 3 问题负载 |
 | CI 门禁 | 单次耗时 p95 | ≤ 20000ms | 墙钟 |
 | CI 门禁 | LLM 延迟 / 成本 | ≤ 30s / ≤ $0.10 | 在线实判，离线如实 SKIP |

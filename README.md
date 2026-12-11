@@ -53,6 +53,11 @@ mkdir -p data/chinook && curl -L -o data/chinook/Chinook_Sqlite.sqlite \
   https://cdn.jsdelivr.net/gh/lerocha/chinook-database@master/ChinookDatabase/DataSources/Chinook_Sqlite.sqlite
 ./.venv/Scripts/python.exe scripts/chinook_case.py --out eval/runs/chinook_case_20261211.md
 
+# 7c) 规划层评测（44 题；关键词基线离线可跑，LLM/提示消融需 API Key）
+python -m eval.planner_bench                # 关键词基线（无 API 成本）
+python -m eval.planner_bench --llm          # 加在线规划器
+python -m eval.planner_bench --prompt-fix   # 加最小化提示消融
+
 # 8) 容错自测（策略崩溃/工具报错/未知工具/LLM 失败降级）
 python -m agents.selftest_fault
 
@@ -129,6 +134,7 @@ eval/
   judge.py           LLM-as-judge 报告评分（离线规则兜底）
   bird_bench.py      外部基准：BIRD Mini-Dev 500 题，执行准确率 EX（唯一有外部效度的指标）
   bird_mcnemar.py    BIRD 配对显著性：逐题 2x2 + 精确 McNemar + 逐题工件 CSV
+  planner_bench.py   规划层评测：技能集合 exact / 微平均 P-R-F1 / 配对 McNemar（关键词 vs LLM）
   fixtures/          离线夹具：10 题配对样本，锁定 McNemar 计算口径
   runs/              评测证据：BIRD/McNemar/Chinook 案例工件与日志
   golden.json        金标准问题集
@@ -188,7 +194,7 @@ requirements-api.txt / requirements-optional.txt  可选依赖（FastAPI / MCP�
 | SKILL.md 渐进加载 | `skills/loader.py`：规划阶段只读 name/description，实际用到才 `load()` 全文 |
 | MCP 工具层 | `tools/mcp_servers.py`：db / py 两个 FastMCP server（只读 SQL、沙箱执行） |
 | sandbox | `sandbox/executor.py`：可插拔后端 process/docker/e2b；docker 容器 `--network=none --memory --cpus --read-only` 真隔离；demo 不可用自动降级 process，企业模式强制 docker/e2b、缺则 fail-closed；环境变量白名单（不泄漏 Key）、超时、SQL 只读连接+限行 |
-| eval flywheel | `eval/run_eval.py`：① 金标准回归（36 条 / 6 类，含 6 条留出，按 dims 逐维度比对独立真值，双路交叉校验）② 语义错检出与定向重写（24 条语义变异、7 类错误族：检出 **24/24**（Wilson 95% 下界 **86.2%**）、正确查询误报 **0/12**（上界 **24.3%**）；带偏差重写 **19/24** vs 盲改 **6/24**，首组 8 条 **8/8** vs **3/8**）③ 报告质量评审（双口径：离线规则 rubric 均值 5.00/5；在线 LLM-as-judge 均值 4.42~4.44/5、≥4 分 35~36/36（3 次））；`scripts/record_golden.py` 录制真实模型结果、`python -m eval.run_eval --replay --recordings=eval/recordings/llm.json` 离线回放（无 Key）。`eval/repair_bench.py` 仅作修复循环的终止条件测试，其成功率是作者预写 SQL 序列的构造值，**不作为能力指标** |
+| eval flywheel | `eval/run_eval.py`：① 金标准回归（36 条 / 6 类，含 6 条留出，按 dims 逐维度比对独立真值，双路交叉校验）② 语义错检出与定向重写（24 条语义变异、7 类错误族：检出 **24/24**（Wilson 95% 下界 **86.2%**）、正确查询误报 **0/12**（上界 **24.3%**）；带偏差重写 **19/24** vs 盲改 **6/24**，首组 8 条 **8/8** vs **3/8**）③ 报告质量评审（双口径：离线规则 rubric 均值 5.00/5；在线 LLM-as-judge 均值 4.42~4.44/5、≥4 分 35~36/36（3 次））；`scripts/record_golden.py` 录制真实模型结果、`python -m eval.run_eval --replay --recordings=eval/recordings/llm.json` 离线回放（无 Key）；`eval/planner_bench.py` 规划层 44 题三模式配对（exact 33/36/40，McNemar p=0.09~0.55 未达显著）。`eval/repair_bench.py` 仅作修复循环的终止条件测试，其成功率是作者预写 SQL 序列的构造值，**不作为能力指标** |
 | 外部基准 | `eval/bird_bench.py`：BIRD Mini-Dev **500 题 / 11 个真实跨领域库**。单轮基线 **41.4%**（207/500），`--gold` 用官方标注 SQL 自检评测器得 **500/500**；`--mini` 固定 10 题冒烟子集。官方列描述语义块 `--semantic` **45.0%**（同模板对照 42.0%，净 **+3.0pt**，配对 McNemar **p=0.146 未达显著**）；`--verify` 语义块 + 4 候选 + 验证器 **51.8%**（259/500，同批多数投票 48.0%，净 **+3.8pt**，McNemar **p=0.0054**，oracle 57.8%；vs 单轮 p<0.0001）。前一轮四种消融（`--repair`/`--probe`/`--probe-empty`/`--vote`）**全部落在提示词波动带内，不算增益**。与自造库 36/36 相差 **58pt**，这个差距才是「自测满分」的虚高幅度；`eval/bird_mcnemar.py` 负责配对检验与逐题工件 |
 | OTel tracing | `telemetry/otel.py`：pipeline/planner/explorer/reporter/tool/llm 全链路 span（父子链、耗时、状态）落 JSONL；配 `OTEL_EXPORTER_OTLP_ENDPOINT` 即实时发往 Jaeger |
 | Metrics | token / 成本 / 延迟直方图 / 工具调用成功率 → `metrics.json`；`record_llm` 从 API usage 采集 |
