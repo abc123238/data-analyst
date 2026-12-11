@@ -132,16 +132,40 @@ python -m eval.bird_mcnemar reports/bird_once.json reports/bird_semantic.json \
     --intra-verify reports/bird_verify.json --csv eval/runs/bird_per_question.csv
 ```
 
-## 6. 已知边界
+## 6. 真实数据案例（Chinook）
+
+离开自造零售库的端到端冒烟：公开音乐商店库 Chinook（11 表 / 412 发票 / 2021-01 ~ 2025-12，~1MB，不入库），走外部库分流（`auto:sqlite_values` 语义块 → `plan_external` → free-query 单轮 ReAct）。每题用一条独立参考 SQL 复核，结果等价判定复用 `eval.bird_bench.same_result`（行数一致、顺序无关、数值容差 1e-4）。
+
+| 题目 | 考察点 | 复核 |
+| --- | --- | --- |
+| 国家营收 Top10（去重客户数） | 单表聚合 + Top-N + COUNT(DISTINCT) | ✅ 10/10 行 |
+| 2024 年月度营收 | 真实日期格式（`'YYYY-MM-DD 00:00:00'`）+ 月份聚合 | ✅ 12/12 行 |
+| 品类销售额 Top10 | 三表 JOIN + 行项目金额口径 | ✅ 10/10 行 |
+
+合计：**3/3**；6 次 LLM 调用；11,174 + 989 token；**$0.0018**；端到端 7.5s（deepseek-chat，温度 0，2026-12-11）。工件：`eval/runs/chinook_case_20261211.md`（三题生成 SQL、结论与表格）与同名 `.log`。
+
+复现：
+
+```bash
+mkdir -p data/chinook && curl -L -o data/chinook/Chinook_Sqlite.sqlite \
+  https://cdn.jsdelivr.net/gh/lerocha/chinook-database@master/ChinookDatabase/DataSources/Chinook_Sqlite.sqlite
+./.venv/Scripts/python.exe scripts/chinook_case.py --out eval/runs/chinook_case_20261211.md
+```
+
+说明：3/3 是「案例题」的端到端冒烟，不是准确率——题目少且由本人出题，只验证机制在真实 schema 上可用；外部效度看第 5 节 BIRD。free-query 没有断言与模板兜底，离线会如实降级为空结论。
+
+## 7. 已知边界
 
 - 回放只验证「录制时的真实产出」能通过逐维度断言；规则 rubric 是机制性满分，不等于在线裁判分。
 - 在线数字依赖模型与温度：未固定温度时同一份代码跑出过 34/36 与 36/36。
 - 24 条变异覆盖 7 类错误族，全部检出，但 Wilson 95% 下界只有 86.2%；它证明机制覆盖，不是「准确率 100%」。修复层 19/24，说明检出与修复是两种能力。
 - BIRD 需要自行下载数据集并消耗 API 预算；仓库不包含数据集。
+- Chinook 案例只有 3 题、由作者出题，是链路冒烟而非外部效度；free-query 无断言/无模板兜底，正确性依赖在线模型与外部复核。
 
-## 7. 变更记录
+## 8. 变更记录
 
 - 2026-12-11：新增 `eval/recordings/llm.json` 录制；`record_golden` 的 meta 记录温度/耗时/token/延迟/成本；`.env.example` 固定温度 0。
 - 2026-12-11（Day 2）：温度 0 连跑 3 次在线评测并归档日志（`eval/runs/`）；CI 增加无 Key 的 llm.json 回放 job；`telemetry.usage_summary()` 统一输出 LLM 用量。
 - 2026-12-11（Day 3-4）：语义变异集 8 → 24 条（7 类错误族），正确对照 4 → 12 条；检出与误报附 Wilson 95% 区间；在线修复层重测 19/24 vs 盲改 6/24。
 - 2026-12-11（Day 5）：BIRD 逐题工件 CSV + 配对 McNemar 检验（`eval/bird_mcnemar.py`、`eval/fixtures/bird_mini_*.json`）；验证器 vs 同批投票 p=0.0054（显著），语义块净 +3.0pt p=0.146（未达显著）；`bird_bench --mini` 固定 10 题冒烟子集。
+- 2026-12-11（Day 6）：Chinook 真实数据案例（`scripts/chinook_case.py`）：外部库 free-query 端到端 3/3 经独立参考 SQL 复核（工件 `eval/runs/chinook_case_20261211.md`）；修 free-query 结论为字典原样输出的问题；`/data/chinook/` 加入 `.gitignore`。

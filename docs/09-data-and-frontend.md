@@ -1,6 +1,6 @@
 # 数据接入与可视化前端
 
-> **本文目标：** 讲清两件「让它像产品」的事：如何让用户上传自己的数据文件（CSV/Excel/TSV/JSON）并立刻能分析，以及一个零构建前端如何把 SSE 进度、指标、图表、报告串起来。代码摘要用伪代码 + 注释。
+> **本文目标：** 讲清两件「让它像产品」的事：如何让用户上传自己的数据文件（CSV/Excel/TSV/JSON）并立刻能分析，以及一个零构建前端如何把 SSE 进度、指标、图表、报告串起来；最后用 Chinook 真实库做一次离开内置数据的端到端验证。代码摘要用伪代码 + 注释。
 
 ---
 
@@ -99,13 +99,59 @@ def infer(values):
 
 ---
 
-## 三、取舍与练习
+## 三、真实数据案例：Chinook（外部库端到端 + 独立复核）
 
-### 3.1 为什么不用前端框架
+上传接口解决「用户带数据进来」，但一条更硬的问题还没回答：**离开内置零售库，整条流水线还灵吗？** Chinook 是公开的音乐商店 SQLite 库（11 张表、412 张发票、2021–2025），用来做这个「真实数据冒烟」：不改代码，只把数据指针指过去。
+
+### 3.1 接入路径：改一个指针，链路自动换道
+
+```python
+# scripts/chinook_case.py（节选）
+config.DATA = ROOT / "data" / "chinook" / "Chinook_Sqlite.sqlite"
+res = loop.run(question, llm=LLM(), auto_approve=True)
+```
+
+- `semantics/context` 发现非内置库 → 语义块从 `metrics.json`（零售口径）切到 `auto:sqlite_values`（表行数 + 列值域，2632 字符）；
+- 规划改走 `planner.plan_external`，产出单个 `free-query` 子问题（没有技能模板可套）；
+- 探查走通用 ReAct（`list_schema` → `run_sql` → final），**没有断言与模板兜底**——正确性交给模型 + 外部复核。
+
+### 3.2 三题与独立复核
+
+案例不自我打分：每题另写一条**独立参考 SQL**，用 BIRD 评测器同款 `same_result`（行数一致、顺序无关、数值容差 1e-4）比对流水线结果。
+
+| 题目 | 考察点 | 生成的 SQL 形态 | 复核 |
+|---|---|---|---|
+| 国家营收 Top10（去重客户数） | 单表聚合 + Top-N + COUNT(DISTINCT) | `GROUP BY BillingCountry … LIMIT 10` | ✅ 10/10 行一致 |
+| 2024 年月度营收 | 真实日期格式识别（`'YYYY-MM-DD 00:00:00'`） | `strftime('%Y-%m', InvoiceDate)` | ✅ 12/12 行一致 |
+| 品类销售额 Top10 | 三表 JOIN + 行项目金额口径 | `SUM(UnitPrice*Quantity)` JOIN `Track`/`Genre` | ✅ 10/10 行一致 |
+
+结果：**3/3**，6 次 LLM 调用、$0.0018、端到端 7.5s（deepseek-chat，温度 0，2026-12-11）。工件：[eval/runs/chinook_case_20261211.md](../eval/runs/chinook_case_20261211.md)。
+
+### 3.3 取舍与反例
+
+- **为什么结果要外部复核**：free-query 路径没有任何结果不变量，模型写出「看起来对」的 SQL 就会直接进报告。参考 SQL 是外部裁判，不是流水线自证。
+- **案例暴露并修掉的一个真问题**：free-query 的结论原先直接 `str(rows[0])`（字典原样进报告）；现在改为通用一行摘要（行数 + 首行键值），报告不再吐 Python 字面量。
+- **边界**：外部库没有 `metrics`（总营收/订单数卡片为空），reporter 也只对三个内置技能绘图，所以 Chinook 报告是「结论 + 表格」形态。这是刻意的：宁可少画，不硬套零售口径。
+
+复现：
+
+```bash
+mkdir -p data/chinook && curl -L -o data/chinook/Chinook_Sqlite.sqlite \
+  https://cdn.jsdelivr.net/gh/lerocha/chinook-database@master/ChinookDatabase/DataSources/Chinook_Sqlite.sqlite
+./.venv/Scripts/python.exe scripts/chinook_case.py --out eval/runs/chinook_case_20261211.md
+```
+
+注意：数据文件 ~1MB，不入库（`.gitignore` 已忽略 `/data/chinook/`）；需 API Key（free-query 离线直接降级为空结论，这是设计而不是失败）。
+
+---
+
+## 四、取舍与练习
+
+### 4.1 为什么不用前端框架
 
 一个「分析结果展示 + 实时进度」的页面，用原生 JS 完全够用。引入 React/Vue 会带来构建链、依赖管理、打包产物，与「开箱即跑、零构建」的目标相悖。**能力上限有限，但部署成本极低**——适合演示与内网工具。
 
-### 3.2 反例
+### 4.2 反例
 
 假设前端直接把报告 HTML 原样插入（不转义）。报告内容来自模型生成，一旦被诱导输出 `<img src=x onerror=...>`，就会在前端执行脚本。先转义再套结构，挡住的正是这类注入。
 
@@ -117,4 +163,4 @@ def infer(values):
 
 ---
 
-**本篇涉及的源码：** `api/datasets.py`、`api/selftest_datasets.py`、`web/index.html`、`api/selftest_web.py`。
+**本篇涉及的源码：** `api/datasets.py`、`api/selftest_datasets.py`、`web/index.html`、`api/selftest_web.py`、`scripts/chinook_case.py`（案例复现）。

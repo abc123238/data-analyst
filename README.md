@@ -48,6 +48,11 @@ python -m eval.bird_bench --all --verify          # 51.8%，同批投票 48.0%�
 python -m eval.bird_mcnemar reports/bird_once.json reports/bird_semantic.json \
     reports/bird_vote.json reports/bird_verify.json --intra-verify reports/bird_verify.json
 
+# 7b) 真实数据案例（Chinook 音乐商店库，~1MB，走外部库 free-query 路径；需 API Key）
+mkdir -p data/chinook && curl -L -o data/chinook/Chinook_Sqlite.sqlite \
+  https://cdn.jsdelivr.net/gh/lerocha/chinook-database@master/ChinookDatabase/DataSources/Chinook_Sqlite.sqlite
+./.venv/Scripts/python.exe scripts/chinook_case.py --out eval/runs/chinook_case_20261211.md
+
 # 8) 容错自测（策略崩溃/工具报错/未知工具/LLM 失败降级）
 python -m agents.selftest_fault
 
@@ -125,7 +130,11 @@ eval/
   bird_bench.py      外部基准：BIRD Mini-Dev 500 题，执行准确率 EX（唯一有外部效度的指标）
   bird_mcnemar.py    BIRD 配对显著性：逐题 2x2 + 精确 McNemar + 逐题工件 CSV
   fixtures/          离线夹具：10 题配对样本，锁定 McNemar 计算口径
+  runs/              评测证据：BIRD/McNemar/Chinook 案例工件与日志
   golden.json        金标准问题集
+scripts/
+  record_golden.py   录制真实模型结果，供离线回放
+  chinook_case.py    真实数据案例：Chinook 外部库端到端 + 独立参考 SQL 复核
 api/
   app.py             FastAPI 服务：create_app()，全端点鉴权/租户隔离；/health /analyze /analyze/async /jobs /ticket /events /datasets /reports
   deps.py            鉴权依赖：Bearer/API_KEY → Principal，RBAC、SSE ticket、限流

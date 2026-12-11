@@ -268,7 +268,10 @@ def _summarize(skill: str, rows: list) -> str:
         top = rows[0]
         return (f"{top['region']} 营收最高 ¥{top['revenue']:,.0f}，"
                 f"占比 {top['revenue'] / tot * 100:.1f}%")
-    return str(rows[0])
+    # free-query：列名由模型自定，无法套固定口径；给通用可读摘要，不把 dict 原样丢进报告
+    first = rows[0]
+    head = "，".join(f"{k}={v}" for k, v in list(first.items())[:6])
+    return f"共 {len(rows)} 行；首行 {head}"
 
 
 def _safe_summary(skill: str, rows: list, cols: list) -> str:

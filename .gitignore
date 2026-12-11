@@ -25,3 +25,6 @@ build/
 
 # BIRD 外部基准数据集（800MB，按需下载，不入库）
 /data/bird/
+
+# Chinook 案例库（~1MB 二进制，按需下载，不入库）
+/data/chinook/
