@@ -7,6 +7,7 @@ import datetime
 import json
 import pathlib
 import sys
+import time
 
 try:
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -20,8 +21,26 @@ import config
 from llm.client import LLM
 from runtime import loop
 from eval import run_eval
+from telemetry import otel
 
 _OUT = ROOT / "eval" / "recordings"
+
+
+def _run_metrics() -> dict:
+    """本进程的 LLM 调用/token/延迟汇总；单价未配置时成本如实记 0。"""
+    snap = otel.snapshot()
+    calls = sum(c["value"] for c in snap["counters"] if c["name"] == "llm_calls_total")
+    tokens = {"prompt": 0.0, "completion": 0.0}
+    for c in snap["counters"]:
+        if c["name"] == "llm_tokens_total":
+            tokens[c["labels"].get("kind", "other")] = c["value"]
+    cost = sum(c["value"] for c in snap["counters"] if c["name"] == "llm_cost_usd_total")
+    lat = next((h for h in snap["histograms"] if h["name"] == "llm_latency_ms"), {})
+    return {"llm_calls": int(calls),
+            "prompt_tokens": int(tokens.get("prompt", 0)),
+            "completion_tokens": int(tokens.get("completion", 0)),
+            "cost_usd": round(cost, 6),
+            "latency_ms": {k: lat.get(k) for k in ("p50", "p95") if lat.get(k) is not None}}
 
 
 def main() -> int:
@@ -40,6 +59,7 @@ def main() -> int:
     items = run_eval.load_golden()
     if args.only:
         items = [it for it in items if args.only in it["q"]]
+    t0 = time.perf_counter()
     results = {}
     ok = 0
     for it in items:
@@ -54,15 +74,27 @@ def main() -> int:
     name = args.name or ("llm" if (llm is not None and llm.online) else "scripted")
     _OUT.mkdir(parents=True, exist_ok=True)
     path = _OUT / f"{name}.json"
+    elapsed = round(time.perf_counter() - t0, 1)
+    metrics = _run_metrics()
     payload = {
         "meta": {"policy": "llm" if (llm and llm.online) else "scripted",
                  "model": getattr(llm, "model", None) if llm else None,
+                 "base_url": (getattr(llm, "base", "") or None) if llm else None,
+                 "temperature": getattr(llm, "temperature", None) if llm else None,
                  "created_at": datetime.datetime.now().isoformat(timespec="seconds"),
-                 "n_recorded": ok, "n_questions": len(items)},
+                 "elapsed_seconds": elapsed,
+                 "n_recorded": ok, "n_questions": len(items),
+                 "metrics": metrics},
         "results": results,
     }
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"\n录制完成：{ok}/{len(items)} 条 → {path}（{path.stat().st_size // 1024} KB）")
+    print(f"\n录制完成：{ok}/{len(items)} 条 → {path}（{path.stat().st_size // 1024} KB，"
+          f"{elapsed}s）")
+    if metrics["llm_calls"]:
+        print(f"LLM 调用 {metrics['llm_calls']} 次，token "
+              f"{metrics['prompt_tokens']}+{metrics['completion_tokens']}，"
+              f"成本 ${metrics['cost_usd']:.4f}（未配单价时为 0），"
+              f"延迟 p95 {metrics['latency_ms'].get('p95', 'n/a')}ms")
     return 0 if ok == len(items) else 1
 
 

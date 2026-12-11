@@ -55,7 +55,7 @@ expect_keywords 仍保留（检查报告措辞与结构）
 
 ### 2.3 真实模型录制回放
 
-`scripts/record_golden.py --llm` 用真实模型跑 36 题，把计划、结论、SQL、报告落盘到 `eval/recordings/llm.json`；`python -m eval.run_eval --replay` 只回放录制结果、不再执行流水线。离线 CI 用 `scripted.json`（离线策略录制）保证可复现；**对外数字必须来自 `llm.json`**。没有 Key 时录制脚本显式报错，不伪造模型结果。
+`scripts/record_golden.py --llm` 用真实模型跑 36 题，把计划、结论、SQL、报告落盘到 `eval/recordings/llm.json`；`python -m eval.run_eval --replay` 只回放录制结果、不再执行流水线。回放 `llm.json` 需显式指定：`python -m eval.run_eval --replay --recordings=eval/recordings/llm.json`；录制文件的 meta 记录模型、温度、耗时、token、延迟与成本，口径可追溯（见仓库根目录 `RESULTS.md`）。离线 CI 用 `scripted.json`（离线策略录制）保证可复现；**对外数字必须来自 `llm.json`**。没有 Key 时录制脚本显式报错，不伪造模型结果。
 
 ---
 

@@ -2,9 +2,19 @@
  "meta": {
   "policy": "scripted",
   "model": null,
-  "created_at": "2026-12-09T11:21:56",
+  "base_url": null,
+  "temperature": null,
+  "created_at": "2026-12-11T09:55:29",
+  "elapsed_seconds": 9.6,
   "n_recorded": 36,
-  "n_questions": 36
+  "n_questions": 36,
+  "metrics": {
+   "llm_calls": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "cost_usd": 0,
+   "latency_ms": {}
+  }
  },
  "results": {
   "近两年整体营收和订单情况如何": {
@@ -29,118 +39,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -148,13 +187,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112120_f34a7831.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095519_3f142aba.md",
    "charts": [
-    "report_20261209_112120_f34a7831_revenue-trend.svg"
+    "report_20261211_095519_3f142aba_revenue-trend.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 近两年整体营收和订单情况如何\n\n生成时间：20261209_112120\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112120_f34a7831_revenue-trend.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 近两年整体营收和订单情况如何\n\n生成时间：20261211_095519\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095519_3f142aba_revenue-trend.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112120_f34a7831.md"
+   "report_name": "report_20261211_095519_3f142aba.md"
   },
   "公司整体经营概况": {
    "question": "公司整体经营概况",
@@ -178,118 +217,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -297,13 +365,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112120_b90e0e6f.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095520_bef9bb62.md",
    "charts": [
-    "report_20261209_112120_b90e0e6f_revenue-trend.svg"
+    "report_20261211_095520_bef9bb62_revenue-trend.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 公司整体经营概况\n\n生成时间：20261209_112120\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112120_b90e0e6f_revenue-trend.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 公司整体经营概况\n\n生成时间：20261211_095520\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095520_bef9bb62_revenue-trend.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112120_b90e0e6f.md"
+   "report_name": "report_20261211_095520_bef9bb62.md"
   },
   "整体业绩怎样": {
    "question": "整体业绩怎样",
@@ -327,118 +395,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -446,13 +543,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112121_0bb4f102.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095520_7369219e.md",
    "charts": [
-    "report_20261209_112121_0bb4f102_revenue-trend.svg"
+    "report_20261211_095520_7369219e_revenue-trend.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 整体业绩怎样\n\n生成时间：20261209_112121\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112121_0bb4f102_revenue-trend.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 整体业绩怎样\n\n生成时间：20261211_095520\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095520_7369219e_revenue-trend.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112121_0bb4f102.md"
+   "report_name": "report_20261211_095520_7369219e.md"
   },
   "公司的完成订单数、总营收和客单价分别是多少": {
    "question": "公司的完成订单数、总营收和客单价分别是多少",
@@ -476,118 +573,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -595,13 +721,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112122_ca365ea9.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095520_46c799f7.md",
    "charts": [
-    "report_20261209_112122_ca365ea9_revenue-trend.svg"
+    "report_20261211_095520_46c799f7_revenue-trend.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 公司的完成订单数、总营收和客单价分别是多少\n\n生成时间：20261209_112122\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112122_ca365ea9_revenue-trend.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 公司的完成订单数、总营收和客单价分别是多少\n\n生成时间：20261211_095520\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095520_46c799f7_revenue-trend.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112122_ca365ea9.md"
+   "report_name": "report_20261211_095520_46c799f7.md"
   },
   "帮我算一下累计卖了多少钱、多少单": {
    "question": "帮我算一下累计卖了多少钱、多少单",
@@ -625,118 +751,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -744,13 +899,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112123_34a68720.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095520_c7dae228.md",
    "charts": [
-    "report_20261209_112123_34a68720_revenue-trend.svg"
+    "report_20261211_095520_c7dae228_revenue-trend.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 帮我算一下累计卖了多少钱、多少单\n\n生成时间：20261209_112123\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112123_34a68720_revenue-trend.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 帮我算一下累计卖了多少钱、多少单\n\n生成时间：20261211_095520\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095520_c7dae228_revenue-trend.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112123_34a68720.md"
+   "report_name": "report_20261211_095520_c7dae228.md"
   },
   "经营大盘概况": {
    "question": "经营大盘概况",
@@ -774,118 +929,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -893,13 +1077,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112123_02eda66f.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095520_fecbf2be.md",
    "charts": [
-    "report_20261209_112123_02eda66f_revenue-trend.svg"
+    "report_20261211_095520_fecbf2be_revenue-trend.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 经营大盘概况\n\n生成时间：20261209_112123\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112123_02eda66f_revenue-trend.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 经营大盘概况\n\n生成时间：20261211_095520\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095520_fecbf2be_revenue-trend.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112123_02eda66f.md"
+   "report_name": "report_20261211_095520_fecbf2be.md"
   },
   "看看月度营收趋势": {
    "question": "看看月度营收趋势",
@@ -923,118 +1107,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -1042,13 +1255,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112124_1ae6a56c.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095521_84ded88d.md",
    "charts": [
-    "report_20261209_112124_1ae6a56c_revenue-trend.svg"
+    "report_20261211_095521_84ded88d_revenue-trend.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 看看月度营收趋势\n\n生成时间：20261209_112124\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112124_1ae6a56c_revenue-trend.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 看看月度营收趋势\n\n生成时间：20261211_095521\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095521_84ded88d_revenue-trend.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112124_1ae6a56c.md"
+   "report_name": "report_20261211_095521_84ded88d.md"
   },
   "近两年营收增长情况": {
    "question": "近两年营收增长情况",
@@ -1072,118 +1285,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -1191,13 +1433,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112125_9b3f294e.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095521_8c75f2cc.md",
    "charts": [
-    "report_20261209_112125_9b3f294e_revenue-trend.svg"
+    "report_20261211_095521_8c75f2cc_revenue-trend.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 近两年营收增长情况\n\n生成时间：20261209_112125\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112125_9b3f294e_revenue-trend.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 近两年营收增长情况\n\n生成时间：20261211_095521\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095521_8c75f2cc_revenue-trend.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112125_9b3f294e.md"
+   "report_name": "report_20261211_095521_8c75f2cc.md"
   },
   "营收的同比环比变化": {
    "question": "营收的同比环比变化",
@@ -1221,118 +1463,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -1340,13 +1611,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112126_cce6f45d.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095521_2d32e832.md",
    "charts": [
-    "report_20261209_112126_cce6f45d_revenue-trend.svg"
+    "report_20261211_095521_2d32e832_revenue-trend.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 营收的同比环比变化\n\n生成时间：20261209_112126\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112126_cce6f45d_revenue-trend.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 营收的同比环比变化\n\n生成时间：20261211_095521\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095521_2d32e832_revenue-trend.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112126_cce6f45d.md"
+   "report_name": "report_20261211_095521_2d32e832.md"
   },
   "每个月收入的变化曲线": {
    "question": "每个月收入的变化曲线",
@@ -1370,118 +1641,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -1489,13 +1789,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112126_7b2b8295.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095521_d9fde87c.md",
    "charts": [
-    "report_20261209_112126_7b2b8295_revenue-trend.svg"
+    "report_20261211_095521_d9fde87c_revenue-trend.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 每个月收入的变化曲线\n\n生成时间：20261209_112126\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112126_7b2b8295_revenue-trend.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 每个月收入的变化曲线\n\n生成时间：20261211_095521\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095521_d9fde87c_revenue-trend.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112126_7b2b8295.md"
+   "report_name": "report_20261211_095521_d9fde87c.md"
   },
   "2024 到 2025 的月度营业额走势": {
    "question": "2024 到 2025 的月度营业额走势",
@@ -1519,118 +1819,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -1638,13 +1967,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112127_cd52ce89.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095521_5270cf61.md",
    "charts": [
-    "report_20261209_112127_cd52ce89_revenue-trend.svg"
+    "report_20261211_095521_5270cf61_revenue-trend.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 2024 到 2025 的月度营业额走势\n\n生成时间：20261209_112127\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112127_cd52ce89_revenue-trend.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 2024 到 2025 的月度营业额走势\n\n生成时间：20261211_095521\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095521_5270cf61_revenue-trend.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112127_cd52ce89.md"
+   "report_name": "report_20261211_095521_5270cf61.md"
   },
   "哪个月的营收最高": {
    "question": "哪个月的营收最高",
@@ -1668,118 +1997,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -1787,13 +2145,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112128_c82d4db9.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095522_733c619f.md",
    "charts": [
-    "report_20261209_112128_c82d4db9_revenue-trend.svg"
+    "report_20261211_095522_733c619f_revenue-trend.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 哪个月的营收最高\n\n生成时间：20261209_112128\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112128_c82d4db9_revenue-trend.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 哪个月的营收最高\n\n生成时间：20261211_095522\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095522_733c619f_revenue-trend.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112128_c82d4db9.md"
+   "report_name": "report_20261211_095522_733c619f.md"
   },
   "各品类销售占比怎么样": {
    "question": "各品类销售占比怎么样",
@@ -1817,7 +2175,9 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各品类销售额及占比",
@@ -1848,7 +2208,9 @@
      "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -1856,13 +2218,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112129_574a41e2.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095522_c1a5a1f1.md",
    "charts": [
-    "report_20261209_112129_574a41e2_category-breakdown.svg"
+    "report_20261211_095522_c1a5a1f1_category-breakdown.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 各品类销售占比怎么样\n\n生成时间：20261209_112129\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112129_574a41e2_category-breakdown.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 各品类销售占比怎么样\n\n生成时间：20261211_095522\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261211_095522_c1a5a1f1_category-breakdown.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112129_574a41e2.md"
+   "report_name": "report_20261211_095522_c1a5a1f1.md"
   },
   "各商品分类的销售额": {
    "question": "各商品分类的销售额",
@@ -1886,7 +2248,9 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各品类销售额及占比",
@@ -1917,7 +2281,9 @@
      "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -1925,13 +2291,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112129_92b05c2b.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095522_5424b26e.md",
    "charts": [
-    "report_20261209_112129_92b05c2b_category-breakdown.svg"
+    "report_20261211_095522_5424b26e_category-breakdown.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 各商品分类的销售额\n\n生成时间：20261209_112129\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112129_92b05c2b_category-breakdown.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 各商品分类的销售额\n\n生成时间：20261211_095522\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261211_095522_5424b26e_category-breakdown.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112129_92b05c2b.md"
+   "report_name": "report_20261211_095522_5424b26e.md"
   },
   "品类结构分析": {
    "question": "品类结构分析",
@@ -1955,7 +2321,9 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各品类销售额及占比",
@@ -1986,7 +2354,9 @@
      "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -1994,13 +2364,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112130_98bad00a.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095522_0d0b29a0.md",
    "charts": [
-    "report_20261209_112130_98bad00a_category-breakdown.svg"
+    "report_20261211_095522_0d0b29a0_category-breakdown.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 品类结构分析\n\n生成时间：20261209_112130\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112130_98bad00a_category-breakdown.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 品类结构分析\n\n生成时间：20261211_095522\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261211_095522_0d0b29a0_category-breakdown.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112130_98bad00a.md"
+   "report_name": "report_20261211_095522_0d0b29a0.md"
   },
   "商品品类里哪个最畅销": {
    "question": "商品品类里哪个最畅销",
@@ -2024,7 +2394,9 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各品类销售额及占比",
@@ -2055,7 +2427,9 @@
      "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -2063,13 +2437,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112131_5180cfab.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095522_a003d417.md",
    "charts": [
-    "report_20261209_112131_5180cfab_category-breakdown.svg"
+    "report_20261211_095522_a003d417_category-breakdown.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 商品品类里哪个最畅销\n\n生成时间：20261209_112131\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112131_5180cfab_category-breakdown.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 商品品类里哪个最畅销\n\n生成时间：20261211_095522\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261211_095522_a003d417_category-breakdown.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112131_5180cfab.md"
+   "report_name": "report_20261211_095522_a003d417.md"
   },
   "各品类贡献的营收结构如何": {
    "question": "各品类贡献的营收结构如何",
@@ -2093,118 +2467,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各品类销售额及占比",
@@ -2235,7 +2638,9 @@
      "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -2243,14 +2648,14 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112131_788916e7.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095523_d9ef7e53.md",
    "charts": [
-    "report_20261209_112131_788916e7_revenue-trend.svg",
-    "report_20261209_112131_788916e7_category-breakdown.svg"
+    "report_20261211_095523_d9ef7e53_revenue-trend.svg",
+    "report_20261211_095523_d9ef7e53_category-breakdown.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 各品类贡献的营收结构如何\n\n生成时间：20261209_112131\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112131_788916e7_revenue-trend.svg)\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112131_788916e7_category-breakdown.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 各品类贡献的营收结构如何\n\n生成时间：20261211_095523\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095523_d9ef7e53_revenue-trend.svg)\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261211_095523_d9ef7e53_category-breakdown.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112131_788916e7.md"
+   "report_name": "report_20261211_095523_d9ef7e53.md"
   },
   "数码、家居这些分类的销售占比": {
    "question": "数码、家居这些分类的销售占比",
@@ -2274,7 +2679,9 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各品类销售额及占比",
@@ -2305,7 +2712,9 @@
      "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -2313,13 +2722,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112133_4bbd5be2.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095523_1e3c2dc8.md",
    "charts": [
-    "report_20261209_112133_4bbd5be2_category-breakdown.svg"
+    "report_20261211_095523_1e3c2dc8_category-breakdown.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 数码、家居这些分类的销售占比\n\n生成时间：20261209_112133\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112133_4bbd5be2_category-breakdown.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 数码、家居这些分类的销售占比\n\n生成时间：20261211_095523\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261211_095523_1e3c2dc8_category-breakdown.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112133_4bbd5be2.md"
+   "report_name": "report_20261211_095523_1e3c2dc8.md"
   },
   "各区域销售额分布如何": {
    "question": "各区域销售额分布如何",
@@ -2343,7 +2752,9 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各区域销售额分布",
@@ -2374,7 +2785,9 @@
      "summary": "华南 营收最高 ¥984,885，占比 28.3%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -2382,13 +2795,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112134_2784dafb.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095523_dbad5bf8.md",
    "charts": [
-    "report_20261209_112134_2784dafb_region-analysis.svg"
+    "report_20261211_095523_dbad5bf8_region-analysis.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 各区域销售额分布如何\n\n生成时间：20261209_112134\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112134_2784dafb_region-analysis.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 各区域销售额分布如何\n\n生成时间：20261211_095523\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261211_095523_dbad5bf8_region-analysis.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112134_2784dafb.md"
+   "report_name": "report_20261211_095523_dbad5bf8.md"
   },
   "不同地区的销售情况": {
    "question": "不同地区的销售情况",
@@ -2412,7 +2825,9 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各区域销售额分布",
@@ -2443,7 +2858,9 @@
      "summary": "华南 营收最高 ¥984,885，占比 28.3%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -2451,13 +2868,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112134_366472db.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095523_8a3bb980.md",
    "charts": [
-    "report_20261209_112134_366472db_region-analysis.svg"
+    "report_20261211_095523_8a3bb980_region-analysis.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 不同地区的销售情况\n\n生成时间：20261209_112134\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112134_366472db_region-analysis.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 不同地区的销售情况\n\n生成时间：20261211_095523\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261211_095523_8a3bb980_region-analysis.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112134_366472db.md"
+   "report_name": "report_20261211_095523_8a3bb980.md"
   },
   "按地域看销售额": {
    "question": "按地域看销售额",
@@ -2481,7 +2898,9 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各区域销售额分布",
@@ -2512,7 +2931,9 @@
      "summary": "华南 营收最高 ¥984,885，占比 28.3%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -2520,13 +2941,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112135_e3bd3d5a.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095524_d839525a.md",
    "charts": [
-    "report_20261209_112135_e3bd3d5a_region-analysis.svg"
+    "report_20261211_095524_d839525a_region-analysis.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 按地域看销售额\n\n生成时间：20261209_112135\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112135_e3bd3d5a_region-analysis.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 按地域看销售额\n\n生成时间：20261211_095524\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261211_095524_d839525a_region-analysis.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112135_e3bd3d5a.md"
+   "report_name": "report_20261211_095524_d839525a.md"
   },
   "华东华南华北西部的销售分布": {
    "question": "华东华南华北西部的销售分布",
@@ -2550,7 +2971,9 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各区域销售额分布",
@@ -2581,7 +3004,9 @@
      "summary": "华南 营收最高 ¥984,885，占比 28.3%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -2589,13 +3014,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112136_d6758400.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095524_ec2cb62f.md",
    "charts": [
-    "report_20261209_112136_d6758400_region-analysis.svg"
+    "report_20261211_095524_ec2cb62f_region-analysis.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 华东华南华北西部的销售分布\n\n生成时间：20261209_112136\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112136_d6758400_region-analysis.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 华东华南华北西部的销售分布\n\n生成时间：20261211_095524\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261211_095524_ec2cb62f_region-analysis.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112136_d6758400.md"
+   "report_name": "report_20261211_095524_ec2cb62f.md"
   },
   "哪个地区贡献营收最高": {
    "question": "哪个地区贡献营收最高",
@@ -2619,118 +3044,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各区域销售额分布",
@@ -2761,7 +3215,9 @@
      "summary": "华南 营收最高 ¥984,885，占比 28.3%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -2769,14 +3225,14 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112137_f956c742.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095524_f6c7d047.md",
    "charts": [
-    "report_20261209_112137_f956c742_revenue-trend.svg",
-    "report_20261209_112137_f956c742_region-analysis.svg"
+    "report_20261211_095524_f6c7d047_revenue-trend.svg",
+    "report_20261211_095524_f6c7d047_region-analysis.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 哪个地区贡献营收最高\n\n生成时间：20261209_112137\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112137_f956c742_revenue-trend.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112137_f956c742_region-analysis.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 哪个地区贡献营收最高\n\n生成时间：20261211_095524\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095524_f6c7d047_revenue-trend.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261211_095524_f6c7d047_region-analysis.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112137_f956c742.md"
+   "report_name": "report_20261211_095524_f6c7d047.md"
   },
   "按区域拆解一下收入": {
    "question": "按区域拆解一下收入",
@@ -2800,118 +3256,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各区域销售额分布",
@@ -2942,7 +3427,9 @@
      "summary": "华南 营收最高 ¥984,885，占比 28.3%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -2950,14 +3437,14 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112138_8238ee31.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095524_b0867252.md",
    "charts": [
-    "report_20261209_112138_8238ee31_revenue-trend.svg",
-    "report_20261209_112138_8238ee31_region-analysis.svg"
+    "report_20261211_095524_b0867252_revenue-trend.svg",
+    "report_20261211_095524_b0867252_region-analysis.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 按区域拆解一下收入\n\n生成时间：20261209_112138\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112138_8238ee31_revenue-trend.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112138_8238ee31_region-analysis.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 按区域拆解一下收入\n\n生成时间：20261211_095524\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095524_b0867252_revenue-trend.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261211_095524_b0867252_region-analysis.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112138_8238ee31.md"
+   "report_name": "report_20261211_095524_b0867252.md"
   },
   "近两年营收趋势和各品类占比怎么样": {
    "question": "近两年营收趋势和各品类占比怎么样",
@@ -2981,118 +3468,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各品类销售额及占比",
@@ -3123,7 +3639,9 @@
      "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -3131,14 +3649,14 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112139_b80e1a25.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095525_da36345f.md",
    "charts": [
-    "report_20261209_112139_b80e1a25_revenue-trend.svg",
-    "report_20261209_112139_b80e1a25_category-breakdown.svg"
+    "report_20261211_095525_da36345f_revenue-trend.svg",
+    "report_20261211_095525_da36345f_category-breakdown.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 近两年营收趋势和各品类占比怎么样\n\n生成时间：20261209_112139\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112139_b80e1a25_revenue-trend.svg)\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112139_b80e1a25_category-breakdown.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 近两年营收趋势和各品类占比怎么样\n\n生成时间：20261211_095525\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095525_da36345f_revenue-trend.svg)\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261211_095525_da36345f_category-breakdown.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112139_b80e1a25.md"
+   "report_name": "report_20261211_095525_da36345f.md"
   },
   "各区域销售额和品类结构": {
    "question": "各区域销售额和品类结构",
@@ -3162,7 +3680,9 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各品类销售额及占比",
@@ -3193,7 +3713,9 @@
      "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各区域销售额分布",
@@ -3224,7 +3746,9 @@
      "summary": "华南 营收最高 ¥984,885，占比 28.3%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -3232,14 +3756,14 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112141_09a0e22d.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095525_7e803065.md",
    "charts": [
-    "report_20261209_112141_09a0e22d_category-breakdown.svg",
-    "report_20261209_112141_09a0e22d_region-analysis.svg"
+    "report_20261211_095525_7e803065_category-breakdown.svg",
+    "report_20261211_095525_7e803065_region-analysis.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 各区域销售额和品类结构\n\n生成时间：20261209_112141\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112141_09a0e22d_category-breakdown.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112141_09a0e22d_region-analysis.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 各区域销售额和品类结构\n\n生成时间：20261211_095525\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261211_095525_7e803065_category-breakdown.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261211_095525_7e803065_region-analysis.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112141_09a0e22d.md"
+   "report_name": "report_20261211_095525_7e803065.md"
   },
   "整体经营情况、月度趋势、品类和区域都看一下": {
    "question": "整体经营情况、月度趋势、品类和区域都看一下",
@@ -3263,118 +3787,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各品类销售额及占比",
@@ -3405,7 +3958,9 @@
      "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各区域销售额分布",
@@ -3436,7 +3991,9 @@
      "summary": "华南 营收最高 ¥984,885，占比 28.3%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -3444,15 +4001,15 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112142_9f74fc49.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095525_ff0740b4.md",
    "charts": [
-    "report_20261209_112142_9f74fc49_revenue-trend.svg",
-    "report_20261209_112142_9f74fc49_category-breakdown.svg",
-    "report_20261209_112142_9f74fc49_region-analysis.svg"
+    "report_20261211_095525_ff0740b4_revenue-trend.svg",
+    "report_20261211_095525_ff0740b4_category-breakdown.svg",
+    "report_20261211_095525_ff0740b4_region-analysis.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 整体经营情况、月度趋势、品类和区域都看一下\n\n生成时间：20261209_112142\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112142_9f74fc49_revenue-trend.svg)\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112142_9f74fc49_category-breakdown.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112142_9f74fc49_region-analysis.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 整体经营情况、月度趋势、品类和区域都看一下\n\n生成时间：20261211_095525\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095525_ff0740b4_revenue-trend.svg)\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261211_095525_ff0740b4_category-breakdown.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261211_095525_ff0740b4_region-analysis.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112142_9f74fc49.md"
+   "report_name": "report_20261211_095525_ff0740b4.md"
   },
   "营收趋势如何，哪个区域和品类表现最好": {
    "question": "营收趋势如何，哪个区域和品类表现最好",
@@ -3476,118 +4033,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各品类销售额及占比",
@@ -3618,7 +4204,9 @@
      "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各区域销售额分布",
@@ -3649,7 +4237,9 @@
      "summary": "华南 营收最高 ¥984,885，占比 28.3%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -3657,15 +4247,15 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112145_34611f38.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095526_98a8cbb6.md",
    "charts": [
-    "report_20261209_112145_34611f38_revenue-trend.svg",
-    "report_20261209_112145_34611f38_category-breakdown.svg",
-    "report_20261209_112145_34611f38_region-analysis.svg"
+    "report_20261211_095526_98a8cbb6_revenue-trend.svg",
+    "report_20261211_095526_98a8cbb6_category-breakdown.svg",
+    "report_20261211_095526_98a8cbb6_region-analysis.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 营收趋势如何，哪个区域和品类表现最好\n\n生成时间：20261209_112145\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112145_34611f38_revenue-trend.svg)\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112145_34611f38_category-breakdown.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112145_34611f38_region-analysis.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 营收趋势如何，哪个区域和品类表现最好\n\n生成时间：20261211_095526\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095526_98a8cbb6_revenue-trend.svg)\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261211_095526_98a8cbb6_category-breakdown.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261211_095526_98a8cbb6_region-analysis.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112145_34611f38.md"
+   "report_name": "report_20261211_095526_98a8cbb6.md"
   },
   "先看大盘，再看区域分布和品类占比": {
    "question": "先看大盘，再看区域分布和品类占比",
@@ -3689,7 +4279,9 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各品类销售额及占比",
@@ -3720,7 +4312,9 @@
      "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各区域销售额分布",
@@ -3751,7 +4345,9 @@
      "summary": "华南 营收最高 ¥984,885，占比 28.3%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -3759,14 +4355,14 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112147_86612a04.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095526_b32fc09f.md",
    "charts": [
-    "report_20261209_112147_86612a04_category-breakdown.svg",
-    "report_20261209_112147_86612a04_region-analysis.svg"
+    "report_20261211_095526_b32fc09f_category-breakdown.svg",
+    "report_20261211_095526_b32fc09f_region-analysis.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 先看大盘，再看区域分布和品类占比\n\n生成时间：20261209_112147\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112147_86612a04_category-breakdown.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112147_86612a04_region-analysis.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 先看大盘，再看区域分布和品类占比\n\n生成时间：20261211_095526\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261211_095526_b32fc09f_category-breakdown.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261211_095526_b32fc09f_region-analysis.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112147_86612a04.md"
+   "report_name": "report_20261211_095526_b32fc09f.md"
   },
   "月度营收、地区分布、商品分类占比": {
    "question": "月度营收、地区分布、商品分类占比",
@@ -3790,118 +4386,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各品类销售额及占比",
@@ -3932,7 +4557,9 @@
      "summary": "共 4 个品类，数码 占比最高 75.8%（¥2,636,001）",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各区域销售额分布",
@@ -3963,7 +4590,9 @@
      "summary": "华南 营收最高 ¥984,885，占比 28.3%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -3971,15 +4600,15 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112148_89b879e4.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095527_a5d209e0.md",
    "charts": [
-    "report_20261209_112148_89b879e4_revenue-trend.svg",
-    "report_20261209_112148_89b879e4_category-breakdown.svg",
-    "report_20261209_112148_89b879e4_region-analysis.svg"
+    "report_20261211_095527_a5d209e0_revenue-trend.svg",
+    "report_20261211_095527_a5d209e0_category-breakdown.svg",
+    "report_20261211_095527_a5d209e0_region-analysis.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 月度营收、地区分布、商品分类占比\n\n生成时间：20261209_112148\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112148_89b879e4_revenue-trend.svg)\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261209_112148_89b879e4_category-breakdown.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112148_89b879e4_region-analysis.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 月度营收、地区分布、商品分类占比\n\n生成时间：20261211_095527\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095527_a5d209e0_revenue-trend.svg)\n\n## 各品类销售额及占比\n\n- 结论：共 4 个品类，数码 占比最高 75.8%（¥2,636,001）\n\n| category | revenue |\n| --- | --- |\n| 数码 | 2636000.7 |\n| 家居 | 541894.87 |\n| 服饰 | 225461.39 |\n| 食品 | 72728.04 |\n\n![各品类销售额](report_20261211_095527_a5d209e0_category-breakdown.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261211_095527_a5d209e0_region-analysis.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112148_89b879e4.md"
+   "report_name": "report_20261211_095527_a5d209e0.md"
   },
   "最近生意怎么样": {
    "question": "最近生意怎么样",
@@ -4003,118 +4632,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -4122,13 +4780,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112150_be980a8d.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095527_def3a2aa.md",
    "charts": [
-    "report_20261209_112150_be980a8d_revenue-trend.svg"
+    "report_20261211_095527_def3a2aa_revenue-trend.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 最近生意怎么样\n\n生成时间：20261209_112150\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112150_be980a8d_revenue-trend.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 最近生意怎么样\n\n生成时间：20261211_095527\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095527_def3a2aa_revenue-trend.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112150_be980a8d.md"
+   "report_name": "report_20261211_095527_def3a2aa.md"
   },
   "帮我看看经营情况": {
    "question": "帮我看看经营情况",
@@ -4152,118 +4810,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -4271,13 +4958,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112151_0957691f.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095528_6b87b19e.md",
    "charts": [
-    "report_20261209_112151_0957691f_revenue-trend.svg"
+    "report_20261211_095528_6b87b19e_revenue-trend.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 帮我看看经营情况\n\n生成时间：20261209_112151\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112151_0957691f_revenue-trend.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 帮我看看经营情况\n\n生成时间：20261211_095528\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095528_6b87b19e_revenue-trend.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112151_0957691f.md"
+   "report_name": "report_20261211_095528_6b87b19e.md"
   },
   "2024年以来业绩有起色吗": {
    "question": "2024年以来业绩有起色吗",
@@ -4301,118 +4988,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -4420,13 +5136,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112152_5400a9ba.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095528_95010199.md",
    "charts": [
-    "report_20261209_112152_5400a9ba_revenue-trend.svg"
+    "report_20261211_095528_95010199_revenue-trend.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 2024年以来业绩有起色吗\n\n生成时间：20261209_112152\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112152_5400a9ba_revenue-trend.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 2024年以来业绩有起色吗\n\n生成时间：20261211_095528\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095528_95010199_revenue-trend.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112152_5400a9ba.md"
+   "report_name": "report_20261211_095528_95010199.md"
   },
   "收入趋势和区域表现给我汇总一下": {
    "question": "收入趋势和区域表现给我汇总一下",
@@ -4450,118 +5166,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各区域销售额分布",
@@ -4592,7 +5337,9 @@
      "summary": "华南 营收最高 ¥984,885，占比 28.3%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -4600,14 +5347,14 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112153_18be469d.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095528_b98ef0bc.md",
    "charts": [
-    "report_20261209_112153_18be469d_revenue-trend.svg",
-    "report_20261209_112153_18be469d_region-analysis.svg"
+    "report_20261211_095528_b98ef0bc_revenue-trend.svg",
+    "report_20261211_095528_b98ef0bc_region-analysis.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 收入趋势和区域表现给我汇总一下\n\n生成时间：20261209_112153\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112153_18be469d_revenue-trend.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112153_18be469d_region-analysis.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 收入趋势和区域表现给我汇总一下\n\n生成时间：20261211_095528\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095528_b98ef0bc_revenue-trend.svg)\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261211_095528_b98ef0bc_region-analysis.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112153_18be469d.md"
+   "report_name": "report_20261211_095528_b98ef0bc.md"
   },
   "我们卖得怎么样，哪个地方卖得好？": {
    "question": "我们卖得怎么样，哪个地方卖得好？",
@@ -4631,7 +5378,9 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "各区域销售额分布",
@@ -4662,7 +5411,9 @@
      "summary": "华南 营收最高 ¥984,885，占比 28.3%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -4670,13 +5421,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112154_7e10a83e.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095529_02838aec.md",
    "charts": [
-    "report_20261209_112154_7e10a83e_region-analysis.svg"
+    "report_20261211_095529_02838aec_region-analysis.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 我们卖得怎么样，哪个地方卖得好？\n\n生成时间：20261209_112154\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261209_112154_7e10a83e_region-analysis.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 我们卖得怎么样，哪个地方卖得好？\n\n生成时间：20261211_095529\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 各区域销售额分布\n\n- 结论：华南 营收最高 ¥984,885，占比 28.3%\n\n| region | revenue |\n| --- | --- |\n| 华南 | 984884.92 |\n| 华北 | 919677.52 |\n| 华东 | 832065.24 |\n| 西部 | 739457.32 |\n\n![各区域销售额](report_20261211_095529_02838aec_region-analysis.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112154_7e10a83e.md"
+   "report_name": "report_20261211_095529_02838aec.md"
   },
   "用一句话总结这两年的经营数据": {
    "question": "用一句话总结这两年的经营数据",
@@ -4700,118 +5451,147 @@
      "summary": "{'order_count': 434, 'revenue': 3476085.0, 'aov': 8009.41}",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     },
     {
      "sub_question": "月度营收趋势",
      "skill": "revenue-trend",
-     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
+     "sql": "SELECT substr(order_date,1,7) AS month, ROUND(SUM(amount),2) AS revenue, ROUND((SUM(amount) - LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7))) * 100.0 / LAG(SUM(amount)) OVER (ORDER BY substr(order_date,1,7)), 1) AS mom_pct FROM orders WHERE status='completed' GROUP BY month ORDER BY month",
      "columns": [
       "month",
-      "revenue"
+      "revenue",
+      "mom_pct"
      ],
      "rows": [
       {
        "month": "2024-01",
-       "revenue": 123665.71
+       "revenue": 123665.71,
+       "mom_pct": null
       },
       {
        "month": "2024-02",
-       "revenue": 171859.35
+       "revenue": 171859.35,
+       "mom_pct": 39.0
       },
       {
        "month": "2024-03",
-       "revenue": 145346.06
+       "revenue": 145346.06,
+       "mom_pct": -15.4
       },
       {
        "month": "2024-04",
-       "revenue": 130935.59
+       "revenue": 130935.59,
+       "mom_pct": -9.9
       },
       {
        "month": "2024-05",
-       "revenue": 140672.08
+       "revenue": 140672.08,
+       "mom_pct": 7.4
       },
       {
        "month": "2024-06",
-       "revenue": 127826.41
+       "revenue": 127826.41,
+       "mom_pct": -9.1
       },
       {
        "month": "2024-07",
-       "revenue": 91904.44
+       "revenue": 91904.44,
+       "mom_pct": -28.1
       },
       {
        "month": "2024-08",
-       "revenue": 129232.71
+       "revenue": 129232.71,
+       "mom_pct": 40.6
       },
       {
        "month": "2024-09",
-       "revenue": 94626.6
+       "revenue": 94626.6,
+       "mom_pct": -26.8
       },
       {
        "month": "2024-10",
-       "revenue": 114248.17
+       "revenue": 114248.17,
+       "mom_pct": 20.7
       },
       {
        "month": "2024-11",
-       "revenue": 243566.07
+       "revenue": 243566.07,
+       "mom_pct": 113.2
       },
       {
        "month": "2024-12",
-       "revenue": 243710.96
+       "revenue": 243710.96,
+       "mom_pct": 0.1
       },
       {
        "month": "2025-01",
-       "revenue": 97196.95
+       "revenue": 97196.95,
+       "mom_pct": -60.1
       },
       {
        "month": "2025-02",
-       "revenue": 139464.64
+       "revenue": 139464.64,
+       "mom_pct": 43.5
       },
       {
        "month": "2025-03",
-       "revenue": 176874.66
+       "revenue": 176874.66,
+       "mom_pct": 26.8
       },
       {
        "month": "2025-04",
-       "revenue": 140137.24
+       "revenue": 140137.24,
+       "mom_pct": -20.8
       },
       {
        "month": "2025-05",
-       "revenue": 135240.03
+       "revenue": 135240.03,
+       "mom_pct": -3.5
       },
       {
        "month": "2025-06",
-       "revenue": 152857.12
+       "revenue": 152857.12,
+       "mom_pct": 13.0
       },
       {
        "month": "2025-07",
-       "revenue": 70599.99
+       "revenue": 70599.99,
+       "mom_pct": -53.8
       },
       {
        "month": "2025-08",
-       "revenue": 155382.5
+       "revenue": 155382.5,
+       "mom_pct": 120.1
       },
       {
        "month": "2025-09",
-       "revenue": 67002.3
+       "revenue": 67002.3,
+       "mom_pct": -56.9
       },
       {
        "month": "2025-10",
-       "revenue": 182842.75
+       "revenue": 182842.75,
+       "mom_pct": 172.9
       },
       {
        "month": "2025-11",
-       "revenue": 207066.46
+       "revenue": 207066.46,
+       "mom_pct": 13.2
       },
       {
        "month": "2025-12",
-       "revenue": 193826.21
+       "revenue": 193826.21,
+       "mom_pct": -6.4
       }
      ],
-     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711",
+     "summary": "2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%",
      "steps": 2,
      "stopped": "final",
-     "degraded": false
+     "degraded": false,
+     "coverage_fixed": false,
+     "repair_mode": "none"
     }
    ],
    "metrics": {
@@ -4819,13 +5599,13 @@
     "order_count": 434,
     "aov": 8009.41
    },
-   "report_path": "D:\\data-analyst-agent\\reports\\report_20261209_112155_a00b89e4.md",
+   "report_path": "D:\\data-analyst-agent\\reports\\report_20261211_095529_cd5cf11e.md",
    "charts": [
-    "report_20261209_112155_a00b89e4_revenue-trend.svg"
+    "report_20261211_095529_cd5cf11e_revenue-trend.svg"
    ],
-   "markdown": "# 数据分析报告\n\n**问题：** 用一句话总结这两年的经营数据\n\n生成时间：20261209_112155\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 ¥243,711\n\n| month | revenue |\n| --- | --- |\n| 2024-01 | 123665.71 |\n| 2024-02 | 171859.35 |\n| 2024-03 | 145346.06 |\n| 2024-04 | 130935.59 |\n| 2024-05 | 140672.08 |\n| 2024-06 | 127826.41 |\n| 2024-07 | 91904.44 |\n| 2024-08 | 129232.71 |\n| 2024-09 | 94626.6 |\n| 2024-10 | 114248.17 |\n| 2024-11 | 243566.07 |\n| 2024-12 | 243710.96 |\n\n![月度营收趋势](report_20261209_112155_a00b89e4_revenue-trend.svg)\n",
+   "markdown": "# 数据分析报告\n\n**问题：** 用一句话总结这两年的经营数据\n\n生成时间：20261211_095529\n\n## 整体概览\n\n- 完成订单数：**434**\n- 总营收：**¥3,476,085.00**\n- 客单价：**¥8,009.41**\n\n## 月度营收趋势\n\n- 结论：2024-01 至 2025-12 营收由 ¥123,666 变为 ¥193,826，累计变化 56.7%，峰值月 2024-12（¥243,711），最新月环比 -6.4%，同比 -20.5%\n\n| month | revenue | mom_pct |\n| --- | --- | --- |\n| 2024-01 | 123665.71 | None |\n| 2024-02 | 171859.35 | 39.0 |\n| 2024-03 | 145346.06 | -15.4 |\n| 2024-04 | 130935.59 | -9.9 |\n| 2024-05 | 140672.08 | 7.4 |\n| 2024-06 | 127826.41 | -9.1 |\n| 2024-07 | 91904.44 | -28.1 |\n| 2024-08 | 129232.71 | 40.6 |\n| 2024-09 | 94626.6 | -26.8 |\n| 2024-10 | 114248.17 | 20.7 |\n| 2024-11 | 243566.07 | 113.2 |\n| 2024-12 | 243710.96 | 0.1 |\n| 2025-01 | 97196.95 | -60.1 |\n| 2025-02 | 139464.64 | 43.5 |\n| 2025-03 | 176874.66 | 26.8 |\n| 2025-04 | 140137.24 | -20.8 |\n| 2025-05 | 135240.03 | -3.5 |\n| 2025-06 | 152857.12 | 13.0 |\n| 2025-07 | 70599.99 | -53.8 |\n| 2025-08 | 155382.5 | 120.1 |\n| 2025-09 | 67002.3 | -56.9 |\n| 2025-10 | 182842.75 | 172.9 |\n| 2025-11 | 207066.46 | 13.2 |\n| 2025-12 | 193826.21 | -6.4 |\n\n![月度营收趋势](report_20261211_095529_cd5cf11e_revenue-trend.svg)\n",
    "tenant_id": "demo",
-   "report_name": "report_20261209_112155_a00b89e4.md"
+   "report_name": "report_20261211_095529_cd5cf11e.md"
   }
  }
 }
