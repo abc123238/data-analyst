@@ -52,6 +52,20 @@ python -m eval.run_eval --replay --recordings=eval/recordings/llm.json
 
 结论：金标准与语义错检出三次全稳；**裁判均值 4.42–4.44/5，≥4 分 35–36/36**。两次 FAIL 均来自单份报告的软质量问题——一次是「2024 年以来业绩有起色吗」未给出明确判断、只罗列趋势；一次是「分类占比」只点了首位品类、未覆盖全部品类。金标准与数据断言不受影响；门禁要求 36 份全部 ≥4 分，是刻意从严。
 
+### 3.1b 第 4 次观测：Day 10 后在线回归（2026-12-11）
+
+Day 10 补齐 overview/region-analysis 的 SKILL.md、落地质量门禁后，用同一配置（deepseek-chat，温度 0）复跑一次在线评测确认无回归：
+
+| 项 | 结果 |
+| --- | --- |
+| 金标准 | **36/36（留出 6/6）**——与三次基线一致 |
+| 语义错检出 | **24/24，误报 0/12**（当前 24 条集） |
+| LLM 裁判 | **4.31/5，≥4 分 33/36** |
+| 总评 | FAIL（3 份 3/5） |
+| LLM 用量 | 253 次调用，261,445+58,549 token，$0.0530，p50 1.16s / p95 3.65s |
+
+3 份低分全部是解释完整性类（同比口径未说明、品类占比未列全、综合题结论偏弱），裁判明确「数据与真值一致、无杜撰」，且不落在本次 skills 变更影响的维度（overview 不进在线探查、region 题不在低分内）——归因为 LLM-as-judge 评分抖动。均值较基线低 0.11–0.13，**对外口径扩为「约 4.3–4.4/5，≥4 分 33–36/36（4 次）」**；单份 <4 即 FAIL 的门槛下四次中三次 FAIL，与既往记录一致。日志：`eval/runs/run_eval_online_day10_20261211.log`。
+
 ### 3.2 首跑基线（未固定温度，实际 0.2）
 
 | 项 | 结果 |
@@ -61,7 +75,7 @@ python -m eval.run_eval --replay --recordings=eval/recordings/llm.json
 | LLM 裁判 | **4.42/5**，≥4 分 **35/36** |
 | 总评 | FAIL（1 份 3/5） |
 
-对外口径：**「约 4.4/5，≥4 分 35–36/36（3 次，DeepSeek deepseek-chat，温度 0）」**。不要写死「4.44/5、36/36」，也不要隐瞒「1/3 PASS」——这正是固定温度与多次复跑要暴露的波动。
+对外口径：**「约 4.3–4.4/5，≥4 分 33–36/36（4 次，DeepSeek deepseek-chat，温度 0）」**。不要写死「4.44/5、36/36」，也不要隐瞒「四次中三次 FAIL」——这正是固定温度与多次复跑要暴露的波动。
 
 ## 4. 语义错检出（24 变异 + 12 对照）
 
@@ -228,4 +242,4 @@ pytest --cov --cov-report=term      # 67 项；覆盖率 23.38%（门槛 22%）
 - 2026-12-11（Day 6）：Chinook 真实数据案例（`scripts/chinook_case.py`）：外部库 free-query 端到端 3/3 经独立参考 SQL 复核（工件 `eval/runs/chinook_case_20261211.md`）；修 free-query 结论为字典原样输出的问题；`/data/chinook/` 加入 `.gitignore`。
 - 2026-12-11（Day 7）：规划层评测（`eval/planner_bench.py`）：44 题三模式配对（关键词 33/44、LLM 36/44、最小化提示 40/44），三组 McNemar 均未达显著；定位「零漏规划、失误全是多规划」，最小化提示以 3 条漏规划换 1 条多规划，未上线；逐题 CSV + 日志入库。
 - 2026-12-11（Day 8-9）：工具协议 A/B（`eval/protocol_bench.py`）：40 个子任务逐题配对，JSON 文本动作 39/40 vs 原生 function calling 36/40（McNemar p=0.25）；原生协议合法 226/226 但调用 +35%、token +78%、成本 +74%，未上线；逐题 CSV + 日志入库，检查点支持续跑。
-- 2026-12-11（Day 10）：工程化质量门禁：`pyproject.toml` 增加 ruff/mypy/pytest/coverage 配置，`requirements-dev.txt` 锁版本；ruff 0 error、mypy 生产 48 模块 0 error；新增 `tests/` 12 文件 67 项离线单测，覆盖率 23.38%（门槛 22%）；补齐 `skills/overview`、`skills/region-analysis` 的 SKILL.md；CI 新增 `quality` job。
+- 2026-12-11（Day 10）：工程化质量门禁：`pyproject.toml` 增加 ruff/mypy/pytest/coverage 配置，`requirements-dev.txt` 锁版本；ruff 0 error、mypy 生产 48 模块 0 error；新增 `tests/` 12 文件 67 项离线单测，覆盖率 23.38%（门槛 22%）；补齐 `skills/overview`、`skills/region-analysis` 的 SKILL.md；CI 新增 `quality` job。另做一次在线回归（`eval/runs/run_eval_online_day10_20261211.log`）：金标准 36/36、检出 24/24 保持，LLM 裁判 4.31/5（33/36），对外口径更新为 4 次观测。
